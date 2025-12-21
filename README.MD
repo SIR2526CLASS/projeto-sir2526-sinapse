@@ -1,4 +1,3 @@
-````md
 # Sinapse
 
 Plataforma colaborativa de estudo que permite a estudantes partilhar dúvidas, respostas e conhecimento académico, com notificações em tempo real.
@@ -9,10 +8,7 @@ Projeto desenvolvido no âmbito da unidade curricular de Sistemas de Informaçã
 
 ## Funcionalidades (MVP)
 
-- Autenticação de utilizadores
-- Dúvidas e respostas organizadas por disciplina
-- Notificações em tempo real (Socket.IO)
-- Persistência de dados com MongoDB Atlas
+TODO
 
 ---
 
@@ -32,7 +28,6 @@ sinapse/
   backend/    # API + Socket.IO
   frontend/   # React (Vite)
 ```
-````
 
 ---
 
@@ -49,7 +44,7 @@ sinapse/
 ### 1. Clonar o repositório
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/SIR2526CLASS/projeto-sir2526-sinapse
 cd sinapse
 ```
 
@@ -93,18 +88,12 @@ npm run dev
 
 ## Notas para Revisão por Pares
 
-- O MVP cobre os requisitos base do projeto.
-- As notificações em tempo real são implementadas com Socket.IO.
-- O projeto está organizado em monorepo para facilitar revisão e execução.
+TODO
 
 ---
 
 ## Equipa
 
-- Bruno Cadilha - 29136
-- José Machado - 31507
-- Tiago Rodrigues - 29985
-
-```
-
-```
+- Bruno Cadilha — 29136
+- José Machado — 31507
+- Tiago Rodrigues — 29985
