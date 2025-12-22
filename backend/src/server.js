@@ -1,9 +1,7 @@
 require("dotenv").config();
 
-const express = require("express");
+const app = require("./app");
 const { connectDatabase } = require("./config/db");
-
-const app = express();
 
 async function startServer() {
   try {
