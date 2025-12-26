@@ -94,6 +94,6 @@ TODO
 
 ## Equipa
 
-- Bruno Cadilha — 29136
-- José Machado — 31507
-- Tiago Rodrigues — 29985
+- Bruno Cadilha - 29136
+- José Machado - 31507
+- Tiago Rodrigues - 29985
