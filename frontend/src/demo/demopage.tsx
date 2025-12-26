@@ -20,11 +20,41 @@ import {
 import { LoginForm } from "./demo-components/login-form";
 import { useState } from "react";
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
+import type { Editor } from "@tiptap/react";
+
+import * as docsApi from "@/lib/api/docs";
+import * as authApi from "@/lib/api/auth";
 
 function DemoPage() {
   const [activeView, setActiveView] = useState<
     "tiptap" | "excalidraw" | "login" | null
   >(null);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | undefined>(undefined);
+
+  async function handleLogin({
+    email,
+    password,
+  }: {
+    email: string;
+    password: string;
+  }) {
+    try {
+      setLoginLoading(true);
+      setLoginError(undefined);
+
+      const { token } = await authApi.login(email, password);
+      localStorage.setItem("token", token);
+
+      //setActiveView("tiptap");
+    } catch (error: any) {
+      setLoginError(error.message ?? "Login failed");
+    } finally {
+      setLoginLoading(false);
+    }
+  }
+
   return (
     <>
       <SidebarProvider>
@@ -63,11 +93,38 @@ function DemoPage() {
             </div>
           </header>
           <div className="flex flex-1 flex-col gap-4 p-4">
-            <div className="bg-muted/50 mx-auto h-24 w-full max-w-7xl rounded-xl" />
+            <div className="bg-muted/50 mx-auto h-24 w-full max-w-7xl rounded-xl">
+              <Button
+                onClick={async () => {
+                  if (!editor) return;
+                  try {
+                    // prettier-ignore
+                    const result = await docsApi.create({
+                      title: "Untitled",
+                      kind: "richtext",
+                      format: "tiptap",
+                      content: editor.getJSON()
+                    });
+                    console.log(result);
+                  } catch (error) {
+                    console.error(error);
+                  }
+                  //console.log(editor.getJSON());
+                }}
+              >
+                Log content
+              </Button>
+            </div>
             <div className="bg-muted/50 mx-auto overflow-auto flex-1 w-full max-w-7xl rounded-xl p-4">
-              {activeView === "tiptap" && <SimpleEditor />}
+              {activeView === "tiptap" && <SimpleEditor onReady={setEditor} />}
               {activeView === "excalidraw" && <ExcalidrawWrapper />}
-              {activeView === "login" && <LoginForm />}
+              {activeView === "login" && (
+                <LoginForm
+                  onLogin={handleLogin}
+                  loading={loginLoading}
+                  error={loginError}
+                />
+              )}
 
               {!activeView && (
                 <div className="text-muted-foreground text-center">

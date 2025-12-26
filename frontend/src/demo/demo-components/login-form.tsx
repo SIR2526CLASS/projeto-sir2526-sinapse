@@ -8,15 +8,35 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useRef, type FormEvent } from "react";
 
-export function LoginForm({
-  className,
-  ...props
-}: React.ComponentProps<"form">) {
+type Props = {
+  onLogin: (data: { email: string; password: string }) => Promise<void>;
+  error?: string;
+  loading?: boolean;
+};
+
+export function LoginForm({ onLogin, loading, error, ...props }: Props) {
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+
+    const email = emailRef.current?.value ?? "";
+    const password = passwordRef.current?.value ?? "";
+
+    await onLogin({ email, password });
+  };
+
   return (
     <div className="flex flex-1 items-center justify-center">
       <div className="w-full max-w-xs">
-        <form className={cn("flex flex-col gap-6", className)} {...props}>
+        <form
+          className={cn("flex flex-col gap-6" /*, className*/)}
+          {...props}
+          onSubmit={handleSubmit}
+        >
           <FieldGroup>
             <div className="flex flex-col items-center gap-1 text-center">
               <h1 className="text-2xl font-bold">Login to your account</h1>
@@ -27,6 +47,7 @@ export function LoginForm({
             <Field>
               <FieldLabel htmlFor="email">Email</FieldLabel>
               <Input
+                ref={emailRef}
                 id="email"
                 type="email"
                 placeholder="m@example.com"
@@ -43,7 +64,7 @@ export function LoginForm({
                   Forgot your password?
                 </a>
               </div>
-              <Input id="password" type="password" required />
+              <Input ref={passwordRef} id="password" type="password" required />
             </Field>
             <Field>
               <Button type="submit">Login</Button>
