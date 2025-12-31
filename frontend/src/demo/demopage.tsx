@@ -24,14 +24,19 @@ import type { Editor } from "@tiptap/react";
 
 import * as docsApi from "@/lib/api/docs";
 import * as authApi from "@/lib/api/auth";
+import { RegisterForm } from "./demo-components/register-form";
 
 function DemoPage() {
   const [activeView, setActiveView] = useState<
-    "tiptap" | "excalidraw" | "login" | null
+    "tiptap" | "excalidraw" | "login" | "register" | null
   >(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | undefined>(undefined);
+  const [registerLoading, setRegisterLoading] = useState(false);
+  const [registerError, setRegisterError] = useState<string | undefined>(
+    undefined
+  );
 
   async function handleLogin({
     email,
@@ -55,6 +60,30 @@ function DemoPage() {
     }
   }
 
+  async function handleRegister({
+    name,
+    email,
+    password,
+  }: {
+    name: string;
+    email: string;
+    password: string;
+  }) {
+    try {
+      setRegisterLoading(true);
+      setRegisterError(undefined);
+
+      const { token } = await authApi.register(name, email, password);
+      localStorage.setItem("token", token);
+
+      //setActiveView("tiptap");
+    } catch (error: any) {
+      setRegisterError(error.message ?? "Register failed");
+    } finally {
+      setRegisterLoading(false);
+    }
+  }
+
   return (
     <>
       <SidebarProvider>
@@ -68,6 +97,9 @@ function DemoPage() {
                   Excalidraw
                 </Button>
                 <Button onClick={() => setActiveView("login")}>Login</Button>
+                <Button onClick={() => setActiveView("register")}>
+                  Register
+                </Button>
               </SidebarGroup>
             </SidebarGroup>
           </SidebarContent>
@@ -123,6 +155,13 @@ function DemoPage() {
                   onLogin={handleLogin}
                   loading={loginLoading}
                   error={loginError}
+                />
+              )}
+              {activeView === "register" && (
+                <RegisterForm
+                  onRegister={handleRegister}
+                  loading={registerLoading}
+                  error={registerError}
                 />
               )}
 

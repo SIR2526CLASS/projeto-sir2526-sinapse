@@ -19,4 +19,18 @@ async function login(email: string, password: string): Promise<LoginResponse> {
     return data as { token: string; user?: any };
 }
 
-export { login }
+async function register(name: string, email: string, password: string): Promise<LoginResponse> {
+    const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+    });
+
+    const text = await response.text();
+    const data = text ? JSON.parse(text) : null;
+
+    if (!response.ok) throw new Error(data?.message || text || `HTTP ${response.status}`);
+    return data as { token: string; user?: any };
+}
+
+export { login, register }
