@@ -5,6 +5,7 @@ export type DocCreateInput = {
     kind: "richtext" | "diagram";
     format: string;
     content: any;
+    topic?: string;
 };
 
 export type DocCreateResponse = {
@@ -12,6 +13,7 @@ export type DocCreateResponse = {
     title: string;
     kind: string;
     format: string;
+    topic?: string;
     createdAt: string;
     updatedAt: string;
 };
@@ -21,6 +23,7 @@ export type DocGetResponse = {
     title: string;
     kind: string;
     format: string;
+    topic?: string;
     content: any;
     createdAt: string;
     updatedAt: string;
@@ -53,4 +56,21 @@ async function create(doc: DocCreateInput): Promise<DocCreateResponse> {
     return data;
 }
 
-export { create }
+async function list(): Promise<DocCreateResponse[]> {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Not logged in");
+
+    const response = await fetch(`${API_URL}/api/docs`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        }
+    });
+
+    if (!response.ok) throw new Error(`Failed to fetch documents: HTTP ${response.status}`);
+
+    const data = await response.json();
+    return data as DocCreateResponse[];
+}
+
+export { create, list }

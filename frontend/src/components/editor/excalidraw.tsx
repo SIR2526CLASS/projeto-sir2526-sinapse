@@ -1,4 +1,5 @@
 "use client";
+import React from "react";
 import {
   Excalidraw,
   convertToExcalidrawElements,
@@ -6,23 +7,33 @@ import {
 
 import "@excalidraw/excalidraw/index.css";
 
-const ExcalidrawWrapper: React.FC = () => {
-  console.info(
-    convertToExcalidrawElements([
-      {
-        type: "rectangle",
-        id: "rect-1",
-        x: 50,
-        y: 50,
-        width: 186.47265625,
-        height: 141.9765625,
-      },
-    ])
-  );
+type Props = {
+  onReady?: (api: { getContent: () => any }) => void;
+};
+
+const ExcalidrawWrapper: React.FC<Props> = ({ onReady }) => {
+  const elementsRef = React.useRef<any[]>([]);
+  const appStateRef = React.useRef<any>(null);
+
+  React.useEffect(() => {
+    if (onReady) {
+      const api = {
+        getContent: () => ({ elements: elementsRef.current, appState: appStateRef.current }),
+      };
+
+      onReady(api);
+    }
+  }, []);
+
   return (
     <div className="flex h-screen">
       <div className="flex-1 min-h-0">
-        <Excalidraw />
+        <Excalidraw
+          onChange={(elementsArg: any, state: any) => {
+            elementsRef.current = elementsArg || [];
+            appStateRef.current = state || null;
+          }}
+        />
       </div>
     </div>
   );

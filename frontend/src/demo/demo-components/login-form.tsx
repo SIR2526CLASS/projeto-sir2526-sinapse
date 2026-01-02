@@ -14,9 +14,10 @@ type Props = {
   onLogin: (data: { email: string; password: string }) => Promise<void>;
   error?: string;
   loading?: boolean;
+  success?: string | boolean;
 };
 
-export function LoginForm({ onLogin, loading, error, ...props }: Props) {
+export function LoginForm({ onLogin, loading, error, success, ...props }: Props) {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
@@ -69,6 +70,9 @@ export function LoginForm({ onLogin, loading, error, ...props }: Props) {
             <Field>
               <Button type="submit">Login</Button>
             </Field>
+            {success && (
+              <div className="text-sm text-green-600 text-center">Logged in successfully</div>
+            )}
             <FieldSeparator>Or continue with</FieldSeparator>
             <Field>
               <Button variant="outline" type="button">
