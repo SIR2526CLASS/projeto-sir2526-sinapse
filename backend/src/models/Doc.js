@@ -7,6 +7,7 @@ const docSchema = new mongoose.Schema(
         format: { type: String, required: true }, // ex "tiptap" or "excalidraw"
         content: { type: Object, required: true }, // JSON
         text: { type: String }, // optional preview
+        topic: { type: String, trim: true, maxlength: 200 },
         version: { type: Number, default: 1 },
         author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     },

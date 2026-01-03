@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import ExcalidrawWrapper from "@/components/editor/excalidraw";
+import { DocList } from "./demo-components/doc-list";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -30,11 +31,15 @@ import "./demopage.css";
 
 function DemoPage() {
   const [activeView, setActiveView] = useState<
-    "tiptap" | "excalidraw" | "login" | "register" | null
+    "tiptap" | "excalidraw" | "login" | "register" | "list" | null
   >(null);
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [excalidrawApi, setExcalidrawApi] = useState<null | { getContent: () => any }>(
+    null
+  );
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | undefined>(undefined);
+  const [loginSuccess, setLoginSuccess] = useState<string | undefined>(undefined);
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | undefined>(
     undefined
@@ -53,6 +58,8 @@ function DemoPage() {
 
       const { token } = await authApi.login(email, password);
       localStorage.setItem("token", token);
+        setLoginSuccess("Logged in successfully");
+        setTimeout(() => setLoginSuccess(undefined), 3000);
 
       //setActiveView("tiptap");
     } catch (error: any) {
@@ -98,6 +105,7 @@ function DemoPage() {
                 <Button onClick={() => setActiveView("excalidraw")}>
                   Excalidraw
                 </Button>
+                <Button onClick={() => setActiveView("list")}>Documents</Button>
                 <Button onClick={() => setActiveView("login")}>Login</Button>
                 <Button onClick={() => setActiveView("register")}>
                   Register
@@ -130,16 +138,37 @@ function DemoPage() {
             <div className="bg-muted/50 mx-auto h-24 w-full max-w-7xl rounded-xl">
               <Button
                 onClick={async () => {
-                  if (!editor) return;
                   try {
-                    // prettier-ignore
-                    const result = await docsApi.create({
-                      title: "Untitled",
-                      kind: "richtext",
-                      format: "tiptap",
-                      content: editor.getJSON()
-                    });
-                    console.log(result);
+                    const titleInput = window.prompt("Document name (leave blank for 'Untitled'):");
+                    if (titleInput === null) return;
+                    const title = titleInput.trim() || "Untitled";
+
+                    const topicInput = window.prompt("Topic (optional):");
+                    if (topicInput === null) return; 
+                    const topic = topicInput.trim() || undefined;
+
+                    if (activeView === "tiptap") {
+                      if (!editor) return;
+                      const result = await docsApi.create({
+                        title,
+                        kind: "richtext",
+                        format: "tiptap",
+                        content: editor.getJSON(),
+                        topic,
+                      });
+                      console.log(result);
+                    } else if (activeView === "excalidraw") {
+                      if (!excalidrawApi) return;
+                      const content = excalidrawApi.getContent();
+                      const result = await docsApi.create({
+                        title,
+                        kind: "diagram",
+                        format: "excalidraw",
+                        content,
+                        topic,
+                      });
+                      console.log(result);
+                    }
                   } catch (error) {
                     console.error(error);
                   }
@@ -151,12 +180,18 @@ function DemoPage() {
             </div>
             <div className="bg-muted/50 mx-auto overflow-auto flex-1 w-full max-w-7xl rounded-xl p-4">
               {activeView === "tiptap" && <SimpleEditor onReady={setEditor} />}
-              {activeView === "excalidraw" && <ExcalidrawWrapper />}
+              {activeView === "excalidraw" && (
+                <ExcalidrawWrapper onReady={(api) => setExcalidrawApi(api)} />
+              )}
+              {activeView === "list" && (
+                <DocList />
+              )}
               {activeView === "login" && (
                 <LoginForm
                   onLogin={handleLogin}
                   loading={loginLoading}
                   error={loginError}
+                  success={loginSuccess}
                 />
               )}
               {activeView === "register" && (
