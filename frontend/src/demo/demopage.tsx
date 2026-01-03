@@ -26,6 +26,8 @@ import * as docsApi from "@/lib/api/docs";
 import * as authApi from "@/lib/api/auth";
 import { RegisterForm } from "./demo-components/register-form";
 
+import "./demopage.css";
+
 function DemoPage() {
   const [activeView, setActiveView] = useState<
     "tiptap" | "excalidraw" | "login" | "register" | null
