@@ -37,7 +37,7 @@ async function me(): Promise<{ id: string; email: string }> {
     const token = localStorage.getItem("token");
     if (!token) throw new Error("Not logged in");
 
-    const response = await fetch(`${API_URL}/api/me`, {
+    const response = await fetch(`${API_URL}/api/auth/me`, {
         method: "GET",
         headers: {
             Authorization: `Bearer ${token}`,

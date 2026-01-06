@@ -2,7 +2,7 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 export type SessionCreateInput = {
   title?: string;
-  startAt?: string;
+  startsAt?: string;
 };
 
 export type SessionCreateResponse = {
@@ -61,4 +61,30 @@ async function create(session: SessionCreateInput): Promise<SessionCreateRespons
   return data;
 }
 
-export { create };
+async function list(): Promise<Session[]> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+
+  const response = await fetch(`${API_URL}/api/sessions`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    let message = "Failed to get sessions.";
+    try {
+      const error = await response.json();
+      if (error?.message) message = error.message;
+    } catch {
+      // ignore json parse errors
+    }
+    throw new Error(message);
+  }
+
+  const data: { sessions: Session[] } = await response.json();
+  return data.sessions ?? [];
+}
+
+export { create, list };
