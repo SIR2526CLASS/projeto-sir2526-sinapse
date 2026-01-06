@@ -25,7 +25,11 @@ import type { Editor } from "@tiptap/react";
 
 import * as docsApi from "@/lib/api/docs";
 import * as authApi from "@/lib/api/auth";
+import * as sessionApi from "@/lib/api/session";
+
 import { RegisterForm } from "./demo-components/register-form";
+
+import { CreateSessionDialog } from "@/demo/demo-components/create-session-dialog";
 
 import "./demopage.css";
 
@@ -34,16 +38,29 @@ function DemoPage() {
     "tiptap" | "excalidraw" | "login" | "register" | "list" | null
   >(null);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [excalidrawApi, setExcalidrawApi] = useState<null | { getContent: () => any }>(
-    null
-  );
+  const [excalidrawApi, setExcalidrawApi] = useState<null | {
+    getContent: () => any;
+  }>(null);
+
+  // Login component
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | undefined>(undefined);
-  const [loginSuccess, setLoginSuccess] = useState<string | undefined>(undefined);
+  const [loginSuccess, setLoginSuccess] = useState<string | undefined>(
+    undefined
+  );
+
+  // Register component
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | undefined>(
     undefined
   );
+
+  // Session dialog
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [sessionError, setSessionError] = useState<string | undefined>(
+    undefined
+  );
+  const [open, setOpen] = useState(false);
 
   async function handleLogin({
     email,
@@ -58,8 +75,8 @@ function DemoPage() {
 
       const { token } = await authApi.login(email, password);
       localStorage.setItem("token", token);
-        setLoginSuccess("Logged in successfully");
-        setTimeout(() => setLoginSuccess(undefined), 3000);
+      setLoginSuccess("Logged in successfully");
+      setTimeout(() => setLoginSuccess(undefined), 3000);
 
       //setActiveView("tiptap");
     } catch (error: any) {
@@ -93,6 +110,26 @@ function DemoPage() {
     }
   }
 
+  async function handleSessionCreate({
+    title,
+    startAt,
+  }: {
+    title?: string;
+    startAt?: string;
+  }) {
+    try {
+      setSessionLoading(true);
+      setSessionError(undefined);
+
+      const result = await sessionApi.create({ title, startAt });
+      console.log(result);
+    } catch (error: any) {
+      setSessionError(error.message ?? "Failed to create session");
+    } finally {
+      setSessionLoading(false);
+    }
+  }
+
   return (
     <>
       <SidebarProvider>
@@ -106,6 +143,15 @@ function DemoPage() {
                   Excalidraw
                 </Button>
                 <Button onClick={() => setActiveView("list")}>Documents</Button>
+                <Button onClick={() => setOpen(true)}>Create session</Button>
+
+                <CreateSessionDialog
+                  open={open}
+                  onOpenChange={setOpen}
+                  onCreate={handleSessionCreate}
+                  loading={sessionLoading}
+                  error={sessionError}
+                />
                 <Button onClick={() => setActiveView("login")}>Login</Button>
                 <Button onClick={() => setActiveView("register")}>
                   Register
@@ -139,12 +185,14 @@ function DemoPage() {
               <Button
                 onClick={async () => {
                   try {
-                    const titleInput = window.prompt("Document name (leave blank for 'Untitled'):");
+                    const titleInput = window.prompt(
+                      "Document name (leave blank for 'Untitled'):"
+                    );
                     if (titleInput === null) return;
                     const title = titleInput.trim() || "Untitled";
 
                     const topicInput = window.prompt("Topic (optional):");
-                    if (topicInput === null) return; 
+                    if (topicInput === null) return;
                     const topic = topicInput.trim() || undefined;
 
                     if (activeView === "tiptap") {
@@ -183,9 +231,7 @@ function DemoPage() {
               {activeView === "excalidraw" && (
                 <ExcalidrawWrapper onReady={(api) => setExcalidrawApi(api)} />
               )}
-              {activeView === "list" && (
-                <DocList />
-              )}
+              {activeView === "list" && <DocList />}
               {activeView === "login" && (
                 <LoginForm
                   onLogin={handleLogin}
