@@ -19,7 +19,7 @@ import {
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
 import { LoginForm } from "./demo-components/login-form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
 import type { Editor } from "@tiptap/react";
 
@@ -62,6 +62,24 @@ function DemoPage() {
   );
   const [open, setOpen] = useState(false);
 
+  const [currentUser, setCurrentUser] = useState<{
+    id: string;
+    email: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    authApi
+      .me()
+      .then(setCurrentUser)
+      .catch(() => {
+        localStorage.removeItem("token");
+        setCurrentUser(null);
+      });
+  }, []);
+
   async function handleLogin({
     email,
     password,
@@ -75,6 +93,10 @@ function DemoPage() {
 
       const { token } = await authApi.login(email, password);
       localStorage.setItem("token", token);
+
+      const user = await authApi.me();
+      setCurrentUser(user);
+
       setLoginSuccess("Logged in successfully");
       setTimeout(() => setLoginSuccess(undefined), 3000);
 
@@ -101,6 +123,9 @@ function DemoPage() {
 
       const { token } = await authApi.register(name, email, password);
       localStorage.setItem("token", token);
+
+      const user = await authApi.me();
+      setCurrentUser(user);
 
       //setActiveView("tiptap");
     } catch (error: any) {
