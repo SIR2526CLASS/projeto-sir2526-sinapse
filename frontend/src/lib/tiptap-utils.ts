@@ -379,6 +379,7 @@ export const handleImageUpload = async (
     throw new Error("Upload cancelled")
   }
 
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     
     reader.onload = () => {
