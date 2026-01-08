@@ -29,13 +29,15 @@ import * as sessionApi from "@/lib/api/session";
 
 import { RegisterForm } from "./demo-components/register-form";
 
-import { CreateSessionDialog } from "@/demo/demo-components/create-session-dialog";
+import { CreateSessionDialog } from "@/demo/demo-components/sessions/create-session-dialog";
+
+import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
 
 import "./demopage.css";
 
 function DemoPage() {
   const [activeView, setActiveView] = useState<
-    "tiptap" | "excalidraw" | "login" | "register" | "list" | null
+    "tiptap" | "excalidraw" | "login" | "register" | "list" | "sessions" | null
   >(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [excalidrawApi, setExcalidrawApi] = useState<null | {
@@ -137,16 +139,16 @@ function DemoPage() {
 
   async function handleSessionCreate({
     title,
-    startAt,
+    startsAt,
   }: {
     title?: string;
-    startAt?: string;
+    startsAt?: string;
   }) {
     try {
       setSessionLoading(true);
       setSessionError(undefined);
 
-      const result = await sessionApi.create({ title, startAt });
+      const result = await sessionApi.create({ title, startsAt });
       console.log(result);
     } catch (error: any) {
       setSessionError(error.message ?? "Failed to create session");
@@ -177,6 +179,9 @@ function DemoPage() {
                   loading={sessionLoading}
                   error={sessionError}
                 />
+                <Button onClick={() => setActiveView("sessions")}>
+                  Sessions
+                </Button>
                 <Button onClick={() => setActiveView("login")}>Login</Button>
                 <Button onClick={() => setActiveView("register")}>
                   Register
@@ -252,11 +257,33 @@ function DemoPage() {
               </Button>
             </div>
             <div className="bg-muted/50 mx-auto overflow-auto flex-1 w-full max-w-7xl rounded-xl p-4">
-              {activeView === "tiptap" && <SimpleEditor onReady={setEditor} />}
+              {activeView === "tiptap" && (
+                <SimpleEditor
+                  onReady={setEditor}
+                  content={{
+                    type: "doc",
+                    content: [
+                      {
+                        type: "paragraph",
+                        content: [
+                          {
+                            type: "text",
+                            text: "Bri bro bru.",
+                          },
+                        ],
+                      },
+                    ],
+                  }}
+                />
+              )}
               {activeView === "excalidraw" && (
                 <ExcalidrawWrapper onReady={(api) => setExcalidrawApi(api)} />
               )}
               {activeView === "list" && <DocList />}
+              {activeView === "sessions" && (
+                <SessionsPage meId={currentUser?.id ?? ""} />
+              )}
+
               {activeView === "login" && (
                 <LoginForm
                   onLogin={handleLogin}
