@@ -33,4 +33,25 @@ async function register(name: string, email: string, password: string): Promise<
     return data as { token: string; user?: any };
 }
 
-export { login, register }
+async function me(): Promise<{ id: string; email: string }> {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Not logged in");
+
+    const response = await fetch(`${API_URL}/api/auth/me`, {
+        method: "GET",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    const text = await response.text();
+    const data = text ? JSON.parse(text) : null;
+
+    if (!response.ok) {
+        throw new Error(data?.message || text || `HTTP ${response.status}`);
+    }
+
+    return data.user;
+}
+
+export { login, register, me }

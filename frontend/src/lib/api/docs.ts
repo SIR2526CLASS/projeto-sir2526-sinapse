@@ -5,6 +5,8 @@ export type DocCreateInput = {
     kind: "richtext" | "diagram";
     format: string;
     content: any;
+    topic?: string;
+    text?: string;
 };
 
 export type DocCreateResponse = {
@@ -12,6 +14,8 @@ export type DocCreateResponse = {
     title: string;
     kind: string;
     format: string;
+    topic?: string;
+    text?: string;
     createdAt: string;
     updatedAt: string;
 };
@@ -21,6 +25,8 @@ export type DocGetResponse = {
     title: string;
     kind: string;
     format: string;
+    topic?: string;
+    text?: string;
     content: any;
     createdAt: string;
     updatedAt: string;
@@ -53,4 +59,63 @@ async function create(doc: DocCreateInput): Promise<DocCreateResponse> {
     return data;
 }
 
-export { create }
+async function list(): Promise<DocCreateResponse[]> {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Not logged in");
+
+    const response = await fetch(`${API_URL}/api/docs`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        }
+    });
+
+    if (!response.ok) throw new Error(`Failed to fetch documents: HTTP ${response.status}`);
+
+    const data = await response.json();
+    return data as DocCreateResponse[];
+}
+
+async function remove(id: string): Promise<void> {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Not logged in");
+
+    const response = await fetch(`${API_URL}/api/docs/${id}`, {
+        method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        }
+    });
+
+    if (!response.ok) throw new Error(`Failed to delete document: HTTP ${response.status}`);
+}
+
+async function get(id: string): Promise<DocGetResponse> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+  const response = await fetch(`${API_URL}/api/docs/${id}`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) throw new Error("Failed to fetch document");
+  return await response.json();
+}
+
+async function update(id: string, data: Partial<DocCreateInput>): Promise<DocGetResponse> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+  
+  const response = await fetch(`${API_URL}/api/docs/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data)
+  });
+  
+  if (!response.ok) throw new Error(`Failed to update document: HTTP ${response.status}`);
+  return await response.json();
+}
+
+export { create, list, remove, get, update }

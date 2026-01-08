@@ -1,0 +1,284 @@
+import * as React from "react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { CreateSessionDialog } from "@/demo/demo-components/sessions/create-session-dialog";
+
+import * as sessionApi from "@/lib/api/session";
+import SessionsList from "./session-list";
+import { ManageSessionDialog } from "./manage-session-dialog";
+import { useState } from "react";
+import type { SessionListItem, SubscriptionsMap } from "./types";
+
+function sortUpcoming(a: SessionListItem, b: SessionListItem) {
+  // Upcoming: earliest startsAt first; null startsAt goes last; fallback createdAt desc
+  const aT = a.startsAt
+    ? new Date(a.startsAt).getTime()
+    : Number.POSITIVE_INFINITY;
+  const bT = b.startsAt
+    ? new Date(b.startsAt).getTime()
+    : Number.POSITIVE_INFINITY;
+  if (aT !== bT) return aT - bT;
+  return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+}
+
+type Props = {
+  meId: string;
+};
+
+export default function SessionsPage({ meId }: Props) {
+  const me = meId;
+
+  const [openCreate, setOpenCreate] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<
+    "upcoming" | "live" | "subscribed" | "mine"
+  >("upcoming");
+
+  const [query, setQuery] = React.useState("");
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const [sessions, setSessions] = React.useState<SessionListItem[]>([]);
+  const [subs, setSubs] = React.useState<SubscriptionsMap>({});
+
+  // Session dialog
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [sessionError, setSessionError] = useState<string | undefined>(
+    undefined
+  );
+  const [open, setOpen] = useState(false);
+
+  const [selectedSession, setSelectedSession] =
+    React.useState<SessionListItem | null>(null);
+
+  const [startOpen, setStartOpen] = React.useState(false);
+
+  async function handleSessionCreate({
+    title,
+    startsAt,
+  }: {
+    title?: string;
+    startsAt?: string;
+  }) {
+    try {
+      setSessionLoading(true);
+      setSessionError(undefined);
+
+      const result = await sessionApi.create({ title, startsAt });
+      console.log(result);
+      loadSessions();
+    } catch (error: any) {
+      setSessionError(error.message ?? "Failed to create session");
+    } finally {
+      setSessionLoading(false);
+    }
+  }
+
+  function handleManage(session: SessionListItem) {
+    setSelectedSession(session);
+    setStartOpen(true);
+  }
+
+  async function loadSessions() {
+    try {
+      setError(null);
+      setLoading(true);
+
+      const sessions = await sessionApi.list(); // returns SessionListItem[]
+      setSessions(sessions);
+    } catch (error: any) {
+      setError(error?.message || "Failed to load sessions");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  React.useEffect(() => {
+    void loadSessions();
+    // TODO: load subscriptions
+  }, []);
+
+  function matchesQuery(s: SessionListItem) {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (s.title || "").toLowerCase().includes(q);
+  }
+
+  const filtered = React.useMemo(() => {
+    const base = sessions.filter(matchesQuery);
+
+    const upcoming = base
+      .filter((s) => s.status === "scheduled")
+      .slice()
+      .sort(sortUpcoming);
+
+    const live = base.filter((s) => s.status === "live");
+
+    const mine = base
+      .filter((s) => me && s.hostUserId === me)
+      .slice()
+      .sort(sortUpcoming);
+
+    const subscribed = base
+      .filter((s) => subs[s.id])
+      .slice()
+      .sort(sortUpcoming);
+
+    return { upcoming, live, mine, subscribed };
+  }, [sessions, subs, query, me]);
+
+  async function subscribe(sessionId: string) {
+    setSubs((m) => ({ ...m, [sessionId]: true }));
+    try {
+      await sessionApi.subscribe(sessionId);
+      await loadSessions();
+    } catch (error) {
+      setSubs((m) => ({ ...m, [sessionId]: false }));
+    }
+  }
+
+  async function unsubscribe(sessionId: string) {
+    setSubs((m) => ({ ...m, [sessionId]: false }));
+    try {
+      await sessionApi.unsubscribe(sessionId);
+      await loadSessions();
+    } catch (error) {
+      setSubs((m) => ({ ...m, [sessionId]: true }));
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl p-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">Sessions</h1>
+          <p className="text-sm text-muted-foreground">
+            Create, subscribe, and join live sessions.
+          </p>
+        </div>
+
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => void loadSessions()}
+            disabled={loading}
+          >
+            Refresh
+          </Button>
+          <Button onClick={() => setOpen(true)}>Create session</Button>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="mt-6">
+        <Input
+          placeholder="Search sessions by title…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+
+      {/* Tabs */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as any)}
+        className="mt-6"
+      >
+        <TabsList>
+          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+          <TabsTrigger value="live">Live</TabsTrigger>
+          <TabsTrigger value="subscribed">Subscribed</TabsTrigger>
+          <TabsTrigger value="mine">Mine</TabsTrigger>
+        </TabsList>
+
+        <div className="mt-4">
+          {error && (
+            <Card className="mb-4">
+              <CardContent className="py-4 text-sm text-red-600">
+                {error}
+              </CardContent>
+            </Card>
+          )}
+
+          <TabsContent value="upcoming">
+            <SessionsList
+              loading={loading}
+              sessions={filtered.upcoming}
+              subs={subs}
+              me={me}
+              onSubscribe={subscribe}
+              onUnsubscribe={unsubscribe}
+              emptyTitle="No upcoming sessions"
+              emptyDescription="Create one to get started."
+              onCreate={() => setOpenCreate(true)}
+              onManage={handleManage}
+            />
+          </TabsContent>
+
+          <TabsContent value="live">
+            <SessionsList
+              loading={loading}
+              sessions={filtered.live}
+              subs={subs}
+              me={me}
+              onSubscribe={subscribe}
+              onUnsubscribe={unsubscribe}
+              emptyTitle="No live sessions right now"
+              emptyDescription="Check back later or create a session."
+              onCreate={() => setOpenCreate(true)}
+              onManage={handleManage}
+            />
+          </TabsContent>
+
+          <TabsContent value="subscribed">
+            <SessionsList
+              loading={loading}
+              sessions={filtered.subscribed}
+              subs={subs}
+              me={me}
+              onSubscribe={subscribe}
+              onUnsubscribe={unsubscribe}
+              emptyTitle="You haven’t subscribed to any sessions"
+              emptyDescription="Browse Upcoming and tap Subscribe on a session."
+              onCreate={() => setOpenCreate(true)}
+              hideCreateCta
+              onManage={handleManage}
+            />
+          </TabsContent>
+
+          <TabsContent value="mine">
+            <SessionsList
+              loading={loading}
+              sessions={filtered.mine}
+              subs={subs}
+              me={me}
+              onSubscribe={subscribe}
+              onUnsubscribe={unsubscribe}
+              emptyTitle="You haven’t created any sessions"
+              emptyDescription="Create your first session and share it."
+              onCreate={() => setOpenCreate(true)}
+              onManage={handleManage}
+            />
+          </TabsContent>
+        </div>
+      </Tabs>
+      <CreateSessionDialog
+        open={open}
+        onOpenChange={setOpen}
+        onCreate={handleSessionCreate}
+        loading={sessionLoading}
+        error={sessionError}
+      />
+      <ManageSessionDialog
+        open={startOpen}
+        onOpenChange={setStartOpen}
+        sessionId={selectedSession?.id ?? ""}
+        title={selectedSession?.title}
+        status={selectedSession?.status}
+        onStarted={loadSessions}
+      />
+    </div>
+  );
+}

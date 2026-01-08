@@ -11,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import ExcalidrawWrapper from "@/components/editor/excalidraw";
+import { DocList } from "./demo-components/doc-list";
+import EditorView from "./demo-components/editor-view";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -18,27 +20,78 @@ import {
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
 import { LoginForm } from "./demo-components/login-form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
-import type { Editor } from "@tiptap/react";
 
-import * as docsApi from "@/lib/api/docs";
 import * as authApi from "@/lib/api/auth";
+import * as sessionApi from "@/lib/api/session";
+
 import { RegisterForm } from "./demo-components/register-form";
+
+import { CreateSessionDialog } from "@/demo/demo-components/sessions/create-session-dialog";
+
+import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
 
 import "./demopage.css";
 
+type EditingDocument = {
+  id: string;
+  title: string;
+  kind: "richtext" | "diagram";
+  format: string;
+  content: any;
+  text?: string;
+};
+
 function DemoPage() {
   const [activeView, setActiveView] = useState<
-    "tiptap" | "excalidraw" | "login" | "register" | null
+    | "tiptap"
+    | "excalidraw"
+    | "login"
+    | "register"
+    | "list"
+    | "editor"
+    | "sessions"
+    | null
   >(null);
-  const [editor, setEditor] = useState<Editor | null>(null);
+  const [editingDocument, setEditingDocument] =
+    useState<EditingDocument | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | undefined>(undefined);
+  const [loginSuccess, setLoginSuccess] = useState<string | undefined>(
+    undefined
+  );
+
+  // Register component
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | undefined>(
     undefined
   );
+
+  // Session dialog
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [sessionError, setSessionError] = useState<string | undefined>(
+    undefined
+  );
+  const [open, setOpen] = useState(false);
+
+  const [currentUser, setCurrentUser] = useState<{
+    id: string;
+    email: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    authApi
+      .me()
+      .then(setCurrentUser)
+      .catch(() => {
+        localStorage.removeItem("token");
+        setCurrentUser(null);
+      });
+  }, []);
 
   async function handleLogin({
     email,
@@ -53,6 +106,12 @@ function DemoPage() {
 
       const { token } = await authApi.login(email, password);
       localStorage.setItem("token", token);
+
+      const user = await authApi.me();
+      setCurrentUser(user);
+
+      setLoginSuccess("Logged in successfully");
+      setTimeout(() => setLoginSuccess(undefined), 3000);
 
       //setActiveView("tiptap");
     } catch (error: any) {
@@ -78,11 +137,48 @@ function DemoPage() {
       const { token } = await authApi.register(name, email, password);
       localStorage.setItem("token", token);
 
+      const user = await authApi.me();
+      setCurrentUser(user);
+
       //setActiveView("tiptap");
     } catch (error: any) {
       setRegisterError(error.message ?? "Register failed");
     } finally {
       setRegisterLoading(false);
+    }
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("token");
+    setEditingDocument(null);
+    setLoginError(undefined);
+    setLoginSuccess(undefined);
+    setRegisterError(undefined);
+    setActiveView("login");
+  }
+
+  async function handleEditDoc(doc: EditingDocument) {
+    setEditingDocument(doc);
+    setActiveView("editor");
+  }
+
+  async function handleSessionCreate({
+    title,
+    startsAt,
+  }: {
+    title?: string;
+    startsAt?: string;
+  }) {
+    try {
+      setSessionLoading(true);
+      setSessionError(undefined);
+
+      const result = await sessionApi.create({ title, startsAt });
+      console.log(result);
+    } catch (error: any) {
+      setSessionError(error.message ?? "Failed to create session");
+    } finally {
+      setSessionLoading(false);
     }
   }
 
@@ -94,9 +190,23 @@ function DemoPage() {
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroup>
+                <Button onClick={() => setActiveView("list")}>Documents</Button>
+                <Button onClick={() => setActiveView("editor")}>Editor</Button>
                 <Button onClick={() => setActiveView("tiptap")}>TipTap</Button>
                 <Button onClick={() => setActiveView("excalidraw")}>
                   Excalidraw
+                </Button>
+                <Button onClick={() => setOpen(true)}>Create session</Button>
+
+                <CreateSessionDialog
+                  open={open}
+                  onOpenChange={setOpen}
+                  onCreate={handleSessionCreate}
+                  loading={sessionLoading}
+                  error={sessionError}
+                />
+                <Button onClick={() => setActiveView("sessions")}>
+                  Sessions
                 </Button>
                 <Button onClick={() => setActiveView("login")}>Login</Button>
                 <Button onClick={() => setActiveView("register")}>
@@ -124,39 +234,41 @@ function DemoPage() {
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
+              <div className="ml-auto flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={handleLogout}>
+                  Logout
+                </Button>
+              </div>
             </div>
           </header>
           <div className="flex flex-1 flex-col gap-4 p-4">
-            <div className="bg-muted/50 mx-auto h-24 w-full max-w-7xl rounded-xl">
-              <Button
-                onClick={async () => {
-                  if (!editor) return;
-                  try {
-                    // prettier-ignore
-                    const result = await docsApi.create({
-                      title: "Untitled",
-                      kind: "richtext",
-                      format: "tiptap",
-                      content: editor.getJSON()
-                    });
-                    console.log(result);
-                  } catch (error) {
-                    console.error(error);
-                  }
-                  //console.log(editor.getJSON());
-                }}
-              >
-                Log content
-              </Button>
-            </div>
             <div className="bg-muted/50 mx-auto overflow-auto flex-1 w-full max-w-7xl rounded-xl p-4">
-              {activeView === "tiptap" && <SimpleEditor onReady={setEditor} />}
+              {activeView === "editor" &&
+                (editingDocument ? (
+                  <EditorView
+                    document={editingDocument}
+                    onClose={() => {
+                      setEditingDocument(null);
+                      setActiveView(null);
+                    }}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground">
+                    <p className="text-lg">Select a document first</p>
+                  </div>
+                ))}
+              {activeView === "tiptap" && <SimpleEditor />}
               {activeView === "excalidraw" && <ExcalidrawWrapper />}
+              {activeView === "list" && <DocList onEdit={handleEditDoc} />}
+              {activeView === "sessions" && (
+                <SessionsPage meId={currentUser?.id ?? ""} />
+              )}
               {activeView === "login" && (
                 <LoginForm
                   onLogin={handleLogin}
                   loading={loginLoading}
                   error={loginError}
+                  success={loginSuccess}
                 />
               )}
               {activeView === "register" && (
@@ -166,7 +278,6 @@ function DemoPage() {
                   error={registerError}
                 />
               )}
-
               {!activeView && (
                 <div className="text-muted-foreground text-center">
                   Select a tool from the sidebar

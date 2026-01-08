@@ -1,28 +1,68 @@
 "use client";
-import {
-  Excalidraw,
-  convertToExcalidrawElements,
-} from "@excalidraw/excalidraw";
+import React from "react";
+import { Excalidraw } from "@excalidraw/excalidraw";
 
 import "@excalidraw/excalidraw/index.css";
 
-const ExcalidrawWrapper: React.FC = () => {
-  console.info(
-    convertToExcalidrawElements([
-      {
-        type: "rectangle",
-        id: "rect-1",
-        x: 50,
-        y: 50,
-        width: 186.47265625,
-        height: 141.9765625,
+type Props = {
+  initialData?: any;
+  onChange?: (content: any) => void;
+  onReady?: (api: { getContent: () => any }) => void;
+};
+
+const ExcalidrawWrapper: React.FC<Props> = ({ initialData, onChange, onReady }) => {
+  const elementsRef = React.useRef<any[]>([]);
+  const appStateRef = React.useRef<any>(null);
+  const filesRef = React.useRef<any>(null);
+
+  const normalizedData = React.useMemo(() => {
+    if (!initialData) return undefined;
+    
+    const appState = initialData.appState || {};
+    const files = initialData.files || {};
+    
+    return {
+      elements: initialData.elements || [],
+      appState: {
+        ...appState,
+        collaborators: new Map(),
       },
-    ])
-  );
+      files,
+    };
+  }, [initialData]);
+
+  React.useEffect(() => {
+    if (onReady) {
+      const api = {
+        getContent: () => ({ 
+          elements: elementsRef.current, 
+          appState: appStateRef.current,
+          files: filesRef.current || {},
+        }),
+      };
+
+      onReady(api);
+    }
+  }, []);
+
   return (
-    <div className="flex h-screen">
+    <div className="flex h-full w-full">
       <div className="flex-1 min-h-0">
-        <Excalidraw />
+        <Excalidraw
+          initialData={normalizedData}
+          onChange={(elementsArg: any, state: any, files: any) => {
+            elementsRef.current = elementsArg || [];
+            appStateRef.current = state || null;
+            filesRef.current = files || {};
+            if (onChange) {
+              onChange({ 
+                elements: elementsRef.current, 
+                appState: appStateRef.current,
+                files: filesRef.current,
+              });
+            }
+          }}
+        />
       </div>
     </div>
   );
