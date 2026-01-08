@@ -3,7 +3,7 @@ const Doc = require("../models/Doc");
 // CREATE
 async function create(req, res) {
     try {
-        const { title, kind, format, content, topic } = req.body;
+        const { title, kind, format, content, topic, text } = req.body;
 
         if (!title || !kind || !format || !content) {
             return res.status(400).json({ message: "title, kind, format and content are required" });
@@ -18,6 +18,7 @@ async function create(req, res) {
             kind,
             format,
             content,
+            text: typeof text === 'string' ? text.trim() : undefined,
             topic: typeof topic === 'string' ? topic.trim() : undefined,
             author: req.user.sub, // protected route
         });
@@ -28,6 +29,7 @@ async function create(req, res) {
             kind: doc.kind,
             format: doc.format,
             topic: doc.topic,
+            text: doc.text,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
         });
@@ -40,7 +42,7 @@ async function create(req, res) {
 // UPDATE
 async function update(req, res) {
     const { id } = req.params;
-    const { title, kind, format, content } = req.body;
+    const { title, kind, format, content, text, topic } = req.body;
 
     if (!title || !kind || !format || !content) {
         return res.status(400).json({ message: "title, kind, format and content are required" });
@@ -54,6 +56,8 @@ async function update(req, res) {
                 kind,
                 format,
                 content,
+                text: typeof text === 'string' ? text.trim() : undefined,
+                topic: typeof topic === 'string' ? topic.trim() : undefined,
                 updatedAt: Date.now()
             },
             { new: true }
@@ -69,6 +73,8 @@ async function update(req, res) {
             kind: doc.kind,
             format: doc.format,
             content: doc.content,
+            topic: doc.topic,
+            text: doc.text,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
         });
@@ -94,6 +100,7 @@ async function getById(req, res) {
             kind: doc.kind,
             format: doc.format,
             topic: doc.topic,
+            text: doc.text,
             content: doc.content,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
@@ -162,6 +169,7 @@ async function list(req, res) {
             kind: doc.kind,
             format: doc.format,
             topic: doc.topic,
+            text: doc.text,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
         })));
