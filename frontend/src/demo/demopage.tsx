@@ -243,8 +243,8 @@ function DemoPage() {
           </header>
           <div className="flex flex-1 flex-col gap-4 p-4">
             <div className="bg-muted/50 mx-auto overflow-auto flex-1 w-full max-w-7xl rounded-xl p-4">
-              {activeView === "editor" ? (
-                editingDocument ? (
+              {activeView === "editor" &&
+                (editingDocument ? (
                   <EditorView
                     document={editingDocument}
                     onClose={() => {
@@ -256,27 +256,29 @@ function DemoPage() {
                   <div className="flex items-center justify-center h-full text-muted-foreground">
                     <p className="text-lg">Select a document first</p>
                   </div>
-                )
-              ) : activeView === "tiptap" ? (
-                <SimpleEditor />
-              ) : activeView === "excalidraw" ? (
-                <ExcalidrawWrapper />
-              ) : activeView === "list" ? (
-                <DocList onEdit={handleEditDoc} />
-              ) : activeView === "login" ? (
+                ))}
+              {activeView === "tiptap" && <SimpleEditor />}
+              {activeView === "excalidraw" && <ExcalidrawWrapper />}
+              {activeView === "list" && <DocList onEdit={handleEditDoc} />}
+              {activeView === "sessions" && (
+                <SessionsPage meId={currentUser?.id ?? ""} />
+              )}
+              {activeView === "login" && (
                 <LoginForm
                   onLogin={handleLogin}
                   loading={loginLoading}
                   error={loginError}
                   success={loginSuccess}
                 />
-              ) : activeView === "register" ? (
+              )}
+              {activeView === "register" && (
                 <RegisterForm
                   onRegister={handleRegister}
                   loading={registerLoading}
                   error={registerError}
                 />
-              ) : (
+              )}
+              {!activeView && (
                 <div className="text-muted-foreground text-center">
                   Select a tool from the sidebar
                 </div>
