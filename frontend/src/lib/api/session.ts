@@ -39,6 +39,32 @@ export type SessionGetResponse = {
   viewer: SessionViewer;
 };
 
+export type SubscriptionStatus = "subscribed" | "cancelled";
+
+export type SubscriptionResponse = {
+  message?: string;
+  subscription?: {
+    id: string;
+    sessionId: string;
+    userId: string;
+    status: SubscriptionStatus;
+    createdAt: string;
+    updatedAt: string;
+  };
+};
+
+export type UpdateJoinLinkResponse = { message: string };
+
+export type StartSessionResponse = {
+  message: string;
+  session: {
+    id: string;
+    status: "live";
+    startedAt: string;
+  };
+};
+
+
 async function create(session: SessionCreateInput): Promise<SessionCreateResponse> {
   const token = localStorage.getItem("token");
   if (!token) throw new Error("Not logged in");
@@ -87,4 +113,93 @@ async function list(): Promise<Session[]> {
   return data.sessions ?? [];
 }
 
-export { create, list };
+async function subscribe(sessionId: string): Promise<SubscriptionResponse> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+
+  const response = await fetch(`${API_URL}/api/sessions/${sessionId}/subscribe`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message || text || `HTTP ${response.status}`);
+  }
+
+  return (data ?? {}) as SubscriptionResponse;
+}
+
+async function unsubscribe(sessionId: string): Promise<SubscriptionResponse> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+
+  const response = await fetch(`${API_URL}/api/sessions/${sessionId}/unsubscribe`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message || text || `HTTP ${response.status}`);
+  }
+
+  return (data ?? {}) as SubscriptionResponse;
+}
+
+async function updateJoinLink(sessionId: string, joinLink: string): Promise<{ message: string }> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+
+  const response = await fetch(`${API_URL}/api/sessions/${sessionId}/join-link`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ joinLink }),
+  });
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message || text || `HTTP ${response.status}`);
+  }
+
+  return data;
+}
+
+async function start(sessionId: string): Promise<{
+  message: string;
+  session: { id: string; status: "live"; startedAt: string };
+}> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+
+  const response = await fetch(`${API_URL}/api/sessions/${sessionId}/start`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message || text || `HTTP ${response.status}`);
+  }
+
+  return data;
+}
+
+export { create, list, subscribe, unsubscribe, updateJoinLink, start };
