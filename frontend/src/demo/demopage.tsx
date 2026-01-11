@@ -31,6 +31,7 @@ import { RegisterForm } from "./demo-components/register-form";
 import { CreateSessionDialog } from "@/demo/demo-components/sessions/create-session-dialog";
 
 import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
+import PublicDocuments from "@/demo/demo-components/public-documents";
 
 import "./demopage.css";
 
@@ -51,6 +52,7 @@ function DemoPage() {
     | "register"
     | "list"
     | "editor"
+     | "public"
     | "sessions"
     | null
   >(null);
@@ -100,6 +102,14 @@ function DemoPage() {
         setCurrentUser(null);
       });
   }, []);
+
+  useEffect(() => {
+    if (activeView === "list") {
+      try {
+        window.dispatchEvent(new Event('view:entered:list'));
+      } catch (e) {}
+    }
+  }, [activeView]);
 
   async function handleLogin({
     email,
@@ -204,6 +214,7 @@ function DemoPage() {
                   {currentUser ? (
                     <>
                       <Button onClick={() => setActiveView("list")}>Documents</Button>
+                       <Button onClick={() => setActiveView("public")}>Public Documents</Button>
                       <Button onClick={() => setActiveView("tiptap")}>TipTap</Button>
                       <Button onClick={() => setActiveView("excalidraw")}>
                         Excalidraw
@@ -328,6 +339,9 @@ function DemoPage() {
                     <p className="text-lg">Please log in to access this view</p>
                   </div>
                 ))}
+              {activeView === "public" && (
+                <PublicDocuments currentUser={currentUser} />
+              )}
               {activeView === "login" && (
                 <LoginForm
                   onLogin={handleLogin}

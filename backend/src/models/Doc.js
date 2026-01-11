@@ -8,6 +8,7 @@ const docSchema = new mongoose.Schema(
         content: { type: Object, required: true }, // JSON
         text: { type: String }, // optional preview
         topic: { type: String, trim: true, maxlength: 200 },
+        public: { type: Boolean, default: false },
         version: { type: Number, default: 1 },
         author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     },

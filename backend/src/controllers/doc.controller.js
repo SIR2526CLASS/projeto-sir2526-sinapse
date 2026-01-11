@@ -3,7 +3,7 @@ const Doc = require("../models/Doc");
 // CREATE
 async function create(req, res) {
     try {
-        const { title, kind, format, content, topic, text } = req.body;
+        const { title, kind, format, content, topic, text, public: isPublic } = req.body;
 
         if (!title || !kind || !format || !content) {
             return res.status(400).json({ message: "title, kind, format and content are required" });
@@ -20,6 +20,7 @@ async function create(req, res) {
             content,
             text: typeof text === 'string' ? text.trim() : undefined,
             topic: typeof topic === 'string' ? topic.trim() : undefined,
+            public: !!isPublic,
             author: req.user.sub, // protected route
         });
 
@@ -30,6 +31,7 @@ async function create(req, res) {
             format: doc.format,
             topic: doc.topic,
             text: doc.text,
+            public: doc.public,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
         });
@@ -42,24 +44,22 @@ async function create(req, res) {
 // UPDATE
 async function update(req, res) {
     const { id } = req.params;
-    const { title, kind, format, content, text, topic } = req.body;
-
-    if (!title || !kind || !format || !content) {
-        return res.status(400).json({ message: "title, kind, format and content are required" });
-    }
+    const { title, kind, format, content, text, topic, public: isPublic } = req.body;
 
     try {
+        const updateDoc = {};
+        if (typeof title === 'string') updateDoc.title = title.trim();
+        if (typeof kind === 'string') updateDoc.kind = kind;
+        if (typeof format === 'string') updateDoc.format = format;
+        if (typeof content !== 'undefined') updateDoc.content = content;
+        if (typeof text === 'string') updateDoc.text = text.trim();
+        if (typeof topic === 'string') updateDoc.topic = topic.trim();
+        if (typeof isPublic === 'boolean') updateDoc.public = isPublic;
+        updateDoc.updatedAt = Date.now();
+
         const doc = await Doc.findOneAndUpdate(
             { _id: id, author: req.user.sub }, // Only Author
-            {
-                title: title.trim(),
-                kind,
-                format,
-                content,
-                text: typeof text === 'string' ? text.trim() : undefined,
-                topic: typeof topic === 'string' ? topic.trim() : undefined,
-                updatedAt: Date.now()
-            },
+            updateDoc,
             { new: true }
         );
 
@@ -75,6 +75,7 @@ async function update(req, res) {
             content: doc.content,
             topic: doc.topic,
             text: doc.text,
+            public: doc.public,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
         });
@@ -101,6 +102,7 @@ async function getById(req, res) {
             format: doc.format,
             topic: doc.topic,
             text: doc.text,
+            public: doc.public,
             content: doc.content,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
@@ -131,7 +133,7 @@ async function remove(req, res) {
 async function search(req, res) {
     const { q, kind, format } = req.query; // q = Que
     const filter = { author: req.user.sub };
-
+    
     // TITLE OR TEXT
     if (q) {
         filter.$or = [
@@ -170,6 +172,7 @@ async function list(req, res) {
             format: doc.format,
             topic: doc.topic,
             text: doc.text,
+            public: doc.public,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
         })));
@@ -179,4 +182,58 @@ async function list(req, res) {
     }
 }
 
-module.exports = { create, update, getById, remove, search, list };
+// Public documents listing (top-level)
+async function listPublic(req, res) {
+    try {
+        const docs = await Doc.find({ public: true }).sort({ updatedAt: -1 });
+        return res.status(200).json(docs.map(doc => ({
+            id: doc._id,
+            title: doc.title,
+            kind: doc.kind,
+            format: doc.format,
+            topic: doc.topic,
+            text: doc.text,
+            public: doc.public,
+            createdAt: doc.createdAt,
+            updatedAt: doc.updatedAt,
+            author: doc.author,
+        })));
+    } catch (error) {
+        console.error("List public documents failed:", error);
+        return res.status(400).json({ message: "Failed to list public documents" });
+    }
+}
+async function copy(req, res) {
+    const { id } = req.params;
+    try {
+        const src = await Doc.findById(id);
+        if (!src) return res.status(404).json({ message: "Source document not found" });
+
+        const newDoc = await Doc.create({
+            title: `Copy of ${src.title}`,
+            kind: src.kind,
+            format: src.format,
+            content: src.content,
+            text: src.text,
+            topic: src.topic,
+            public: false,
+            author: req.user.sub,
+        });
+
+        return res.status(201).json({
+            id: newDoc._id,
+            title: newDoc.title,
+            kind: newDoc.kind,
+            format: newDoc.format,
+            topic: newDoc.topic,
+            text: newDoc.text,
+            public: newDoc.public,
+            createdAt: newDoc.createdAt,
+            updatedAt: newDoc.updatedAt,
+        });
+    } catch (error) {
+        console.error("Copy document failed:", error);
+        return res.status(400).json({ message: "Failed to copy document" });
+    }
+}
+module.exports = { create, update, getById, remove, search, list, listPublic, copy };

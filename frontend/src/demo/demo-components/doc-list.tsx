@@ -13,10 +13,11 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<any>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    async function load() {
+    const loadDocuments = async () => {
       try {
         setLoading(true);
         setError(undefined);
@@ -27,10 +28,26 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       } finally {
         if (mounted) setLoading(false);
       }
-    }
-    load();
+    };
+    loadDocuments();
+
+    const onViewEntered = (e: any) => {
+      loadDocuments();
+    };
+
+    const onDocCreated = (e: any) => {
+      const detail = e?.detail;
+      if (!detail) return;
+      setDocs((prev) => [detail, ...prev]);
+    };
+
+    window.addEventListener('view:entered:list', onViewEntered as EventListener);
+    window.addEventListener('doc:created', onDocCreated as EventListener);
+
     return () => {
       mounted = false;
+      window.removeEventListener('view:entered:list', onViewEntered as EventListener);
+      window.removeEventListener('doc:created', onDocCreated as EventListener);
     };
   }, []);
 
@@ -54,6 +71,35 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       setPreviewOpen(true);
     } catch (err: any) {
       setError(err.message ?? "Failed to load document");
+    }
+  };
+
+  const togglePublic = async (doc: any) => {
+    try {
+      setTogglingId(doc.id);
+      const full = await docsApi.get(doc.id);
+      const payload: any = {
+        title: full.title,
+        kind: full.kind,
+        format: full.format,
+        content: full.content,
+        topic: full.topic,
+        text: full.text,
+        public: !full.public,
+      };
+      const updated = await docsApi.update(doc.id, payload);
+      setDocs((prev) => prev.map(d => d.id === doc.id ? { ...d, public: typeof updated.public === 'boolean' ? updated.public : !d.public } : d));
+      try {
+        const detail = { id: doc.id, public: typeof updated.public === 'boolean' ? updated.public : !doc.public };
+        window.dispatchEvent(new CustomEvent('doc:visibilityChanged', { detail }));
+      } catch (e) {
+      }
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message ?? "Failed to update document visibility");
+      alert(err.message ?? "Failed to update document visibility");
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -184,6 +230,9 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
                           {d.topic}
                         </div>
                       )}
+                      <div className="ml-2 text-xs text-muted-foreground">
+                        {d.public ? "Public" : "Private"}
+                      </div>
                     </div>
                     {d.text && (
                       <p className="text-left text-sm text-muted-foreground mb-2">
@@ -214,6 +263,19 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
                       className="flex-shrink-0"
                     >
                       Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => togglePublic(d)}
+                      className="flex-shrink-0"
+                      disabled={togglingId === d.id}
+                    >
+                      {togglingId === d.id
+                        ? "Updating..."
+                        : d.public
+                        ? "Make private"
+                        : "Make public"}
                     </Button>
                     <Button
                       size="sm"
@@ -254,7 +316,7 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       <CreateDocumentDialog
         isOpen={createDialogOpen}
         onClose={() => setCreateDialogOpen(false)}
-        onCreated={(newDoc) => setDocs([newDoc, ...docs])}
+        onCreated={(newDoc) => setDocs((prev) => [newDoc, ...prev])}
       />
     </>
   );
