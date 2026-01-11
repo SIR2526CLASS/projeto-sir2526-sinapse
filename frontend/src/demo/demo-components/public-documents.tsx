@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as docsApi from "@/lib/api/docs";
 import { Button } from "@/components/ui/button";
+import PreviewDialog from "./preview-dialog";
 
 export default function PublicDocuments({ currentUser }: { currentUser: any | null }) {
   const [docs, setDocs] = useState<any[]>([]);
@@ -9,6 +10,8 @@ export default function PublicDocuments({ currentUser }: { currentUser: any | nu
   const [search, setSearch] = useState("");
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [message, setMessage] = useState<string | undefined>(undefined);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<any | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -67,6 +70,17 @@ export default function PublicDocuments({ currentUser }: { currentUser: any | nu
     }
   };
 
+  const handlePreviewDocument = async (doc: any) => {
+    try {
+      const full = await docsApi.get(doc.id);
+      setPreviewDoc(full);
+      setPreviewOpen(true);
+    } catch (err: any) {
+      setMessage(err.message ?? "Failed to load document");
+      setTimeout(() => setMessage(undefined), 3000);
+    }
+  };
+
   if (loading) return <div className="p-4">Loading public documents...</div>;
   if (error) return <div className="p-4 text-destructive">{error}</div>;
 
@@ -108,6 +122,7 @@ export default function PublicDocuments({ currentUser }: { currentUser: any | nu
                   <div className="text-sm text-muted-foreground">{d.topic} • {d.format}</div>
                 </div>
                 <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => handlePreviewDocument(d)}>Preview</Button>
                   <Button size="sm" onClick={() => handleCopy(d)}>Copy</Button>
                 </div>
               </div>
@@ -115,6 +130,16 @@ export default function PublicDocuments({ currentUser }: { currentUser: any | nu
           </div>
         )}
       </div>
+      {previewDoc && (
+        <PreviewDialog
+          isOpen={previewOpen}
+          onClose={() => {
+            setPreviewOpen(false);
+            setPreviewDoc(null);
+          }}
+          document={previewDoc}
+        />
+      )}
     </div>
   );
 }
