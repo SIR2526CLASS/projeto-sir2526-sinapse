@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import * as docsApi from "@/lib/api/docs";
 
 const TOPICS = [
@@ -21,20 +22,29 @@ type Props = {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (doc: any) => void;
+  lockedFormat?: "tiptap" | "excalidraw";
 };
 
 export default function CreateDocumentDialog({
   isOpen,
   onClose,
   onCreated,
+  lockedFormat,
 }: Props) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [format, setFormat] = useState<"tiptap" | "excalidraw" | "">("");
+  const [format, setFormat] = useState<"tiptap" | "excalidraw" | "">(lockedFormat || "");
   const [topic, setTopic] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+
+  // Sync format with current page
+  useEffect(() => {
+    if (isOpen && lockedFormat) {
+      setFormat(lockedFormat);
+    }
+  }, [isOpen, lockedFormat]);
 
   const handleCreate = async () => {
     if (!name.trim() || !format || !topic) {
@@ -46,6 +56,28 @@ export default function CreateDocumentDialog({
       setLoading(true);
       setError(undefined);
 
+      // Create document window will use the current's page format as default
+      if (lockedFormat) {
+        onCreated({
+          title: name.trim(),
+          kind: format === "excalidraw" ? "diagram" : "richtext",
+          format,
+          topic: topic.trim(),
+          text: description.trim() || undefined,
+        });
+        toast.success("Document created", {
+          description: name.trim(),
+          id: `doc-created-${name.trim().replace(/\s+/g, "-")}`,
+        });
+        setName("");
+        setDescription("");
+        setFormat(lockedFormat || "");
+        setTopic("");
+        onClose();
+        return;
+      }
+
+      // Create document on the document page with no locked format
       const result = await docsApi.create({
         title: name.trim(),
         kind: format === "excalidraw" ? "diagram" : "richtext",
@@ -57,13 +89,18 @@ export default function CreateDocumentDialog({
       });
 
       onCreated(result);
+      toast.success("Document created", {
+        description: result?.title || name.trim(),
+        id: `doc-created-${result?.id ?? name.trim().replace(/\s+/g, "-")}`,
+      });
       setName("");
       setDescription("");
-      setFormat("");
+      setFormat(lockedFormat || "");
       setTopic("");
       onClose();
     } catch (err: any) {
       setError(err.message ?? "Failed to create document");
+      toast.error(err.message ?? "Failed to create document", { id: "doc-create-error" });
     } finally {
       setLoading(false);
     }
@@ -121,6 +158,7 @@ export default function CreateDocumentDialog({
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as "tiptap" | "excalidraw" | "")}
+              disabled={!!lockedFormat}
               className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="">Select format</option>

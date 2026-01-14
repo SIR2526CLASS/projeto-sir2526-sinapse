@@ -11,6 +11,7 @@ export type SessionCardProps = {
   onSubscribe: () => void;
   onUnsubscribe: () => void;
   onManage: () => void;
+  onEdit?: () => void;
 };
 
 function statusBadgeVariant(status: SessionStatus) {
@@ -63,6 +64,7 @@ export default function SessionCard(props: {
   onSubscribe: () => void;
   onUnsubscribe: () => void;
   onManage: () => void;
+  onEdit?: () => void;
 }) {
   const {
     session,
@@ -71,6 +73,7 @@ export default function SessionCard(props: {
     onSubscribe,
     onUnsubscribe,
     onManage,
+    onEdit,
   } = props;
 
   return (
@@ -95,7 +98,17 @@ export default function SessionCard(props: {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {isHost ? (
+            {session.status === "live" ? (
+              isHost ? (
+                <Button variant="default" onClick={onEdit}>
+                  Open
+                </Button>
+              ) : (
+                <Button variant="secondary" onClick={onEdit}>
+                  Check Session
+                </Button>
+              )
+            ) : isHost ? (
               <Button variant="outline" onClick={onManage}>
                 Manage
               </Button>

@@ -25,12 +25,12 @@ function sortUpcoming(a: SessionListItem, b: SessionListItem) {
 
 type Props = {
   meId: string;
+  onEdit?: (document: { id?: string; title: string; kind: "richtext" | "diagram"; format: string; content: any; text?: string; sessionId?: string; isOwner?: boolean }) => void;
 };
 
-export default function SessionsPage({ meId }: Props) {
+export default function SessionsPage({ meId, onEdit }: Props) {
   const me = meId;
 
-  const [openCreate, setOpenCreate] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<
     "upcoming" | "live" | "subscribed" | "mine"
   >("upcoming");
@@ -78,6 +78,47 @@ export default function SessionsPage({ meId }: Props) {
   function handleManage(session: SessionListItem) {
     setSelectedSession(session);
     setStartOpen(true);
+  }
+
+  async function handleEditSession(session: SessionListItem) {
+    if (onEdit) {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        console.log(`Loading document for session ${session.id}`);
+        
+        // Fetch or create the session document
+        const doc = await sessionApi.getDocument(session.id);
+        
+        console.log(`Document loaded:`, {
+          id: doc.id,
+          title: doc.title,
+          sessionId: doc.sessionId,
+          isOwner: doc.isOwner
+        });
+
+        if (!doc.id) {
+          throw new Error("Document ID is missing");
+        }
+        
+        onEdit({
+          id: doc.id,
+          title: doc.title,
+          kind: doc.kind,
+          format: doc.format,
+          content: doc.content,
+          text: doc.text,
+          sessionId: session.id,
+          isOwner: session.hostUserId === me,
+        });
+      } catch (error: any) {
+        console.error(`Failed to load document:`, error);
+        setError(error?.message || "Failed to load session document");
+      } finally {
+        setLoading(false);
+      }
+    }
   }
 
   async function loadSessions() {
@@ -212,8 +253,9 @@ export default function SessionsPage({ meId }: Props) {
               onUnsubscribe={unsubscribe}
               emptyTitle="No upcoming sessions"
               emptyDescription="Create one to get started."
-              onCreate={() => setOpenCreate(true)}
+              onCreate={() => setOpen(true)}
               onManage={handleManage}
+              onEdit={handleEditSession}
             />
           </TabsContent>
 
@@ -227,8 +269,9 @@ export default function SessionsPage({ meId }: Props) {
               onUnsubscribe={unsubscribe}
               emptyTitle="No live sessions right now"
               emptyDescription="Check back later or create a session."
-              onCreate={() => setOpenCreate(true)}
+              onCreate={() => setOpen(true)}
               onManage={handleManage}
+              onEdit={handleEditSession}
             />
           </TabsContent>
 
@@ -242,10 +285,9 @@ export default function SessionsPage({ meId }: Props) {
               onUnsubscribe={unsubscribe}
               emptyTitle="You haven’t subscribed to any sessions"
               emptyDescription="Browse Upcoming and tap Subscribe on a session."
-              onCreate={() => setOpenCreate(true)}
+              onCreate={() => setOpen(true)}
               hideCreateCta
-              onManage={handleManage}
-            />
+              onManage={handleManage}              onEdit={handleEditSession}            />
           </TabsContent>
 
           <TabsContent value="mine">
@@ -258,9 +300,8 @@ export default function SessionsPage({ meId }: Props) {
               onUnsubscribe={unsubscribe}
               emptyTitle="You haven’t created any sessions"
               emptyDescription="Create your first session and share it."
-              onCreate={() => setOpenCreate(true)}
-              onManage={handleManage}
-            />
+              onCreate={() => setOpen(true)}
+              onManage={handleManage}              onEdit={handleEditSession}            />
           </TabsContent>
         </div>
       </Tabs>

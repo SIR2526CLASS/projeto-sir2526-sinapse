@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import ExcalidrawWrapper from "@/components/editor/excalidraw";
 import { DocList } from "./demo-components/doc-list";
 import EditorView from "./demo-components/editor-view";
 import {
@@ -21,7 +20,8 @@ import {
 } from "@/components/ui/breadcrumb";
 import { LoginForm } from "./demo-components/login-form";
 import { useEffect, useState } from "react";
-import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
+import TipTapPage from "./demo-components/tiptap-page";
+import ExcalidrawPage from "./demo-components/excalidraw-page";
 
 import * as authApi from "@/lib/api/auth";
 import * as sessionApi from "@/lib/api/session";
@@ -34,6 +34,9 @@ import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
 import PublicDocuments from "@/demo/demo-components/public-documents";
 
 import "./demopage.css";
+import { connectSocket } from "@/lib/socket";
+import { Toaster, toast } from "sonner";
+import SessionLiveNotifier from "./demo-components/sessions/session-live-notifier";
 
 type EditingDocument = {
   id: string;
@@ -42,6 +45,8 @@ type EditingDocument = {
   format: string;
   content: any;
   text?: string;
+  sessionId?: string;
+  isOwner?: boolean;
 };
 
 function DemoPage() {
@@ -52,7 +57,7 @@ function DemoPage() {
     | "register"
     | "list"
     | "editor"
-     | "public"
+    | "public"
     | "sessions"
     | null
   >(null);
@@ -68,9 +73,7 @@ function DemoPage() {
     undefined
   );
 
-  const [saveSuccess, setSaveSuccess] = useState<string | undefined>(
-    undefined
-  );
+  const [saveSuccess, setSaveSuccess] = useState<string | undefined>(undefined);
 
   // Register component
   const [registerLoading, setRegisterLoading] = useState(false);
@@ -106,7 +109,7 @@ function DemoPage() {
   useEffect(() => {
     if (activeView === "list") {
       try {
-        window.dispatchEvent(new Event('view:entered:list'));
+        window.dispatchEvent(new Event("view:entered:list"));
       } catch (e) {}
     }
   }, [activeView]);
@@ -130,10 +133,17 @@ function DemoPage() {
 
       setLoginSuccess("Logged in successfully");
       setTimeout(() => setLoginSuccess(undefined), 3000);
+      connectSocket(token);
+
+      toast.success("Logged in", {
+        description: `Welcome back${user?.email ? ", " + user.email : ""}.`,
+        id: "auth-login",
+      });
 
       setActiveView("list");
     } catch (error: any) {
       setLoginError(error.message ?? "Login failed");
+      toast.error(error.message ?? "Login failed");
     } finally {
       setLoginLoading(false);
     }
@@ -159,10 +169,16 @@ function DemoPage() {
       setCurrentUser(user);
       setRegisterSuccess("Registered successfully");
       setTimeout(() => setRegisterSuccess(undefined), 3000);
-
+      connectSocket(token);
+      toast.success("Account created", {
+        description: user?.email ? `Signed in as ${user.email}` : undefined,
+      });
       setActiveView("list");
     } catch (error: any) {
       setRegisterError(error.message ?? "Register failed");
+      toast.error(error.message ?? "Register failed", {
+        id: "auth-register-error",
+      });
     } finally {
       setRegisterLoading(false);
     }
@@ -176,6 +192,7 @@ function DemoPage() {
     setRegisterError(undefined);
     setActiveView("login");
     setCurrentUser(null);
+    toast.success("Logged out", { id: "auth-logout" });
   }
 
   async function handleEditDoc(doc: EditingDocument) {
@@ -196,8 +213,15 @@ function DemoPage() {
 
       const result = await sessionApi.create({ title, startsAt });
       console.log(result);
+      toast.success("Session created", {
+        description: result?.title || "Your session has been scheduled.",
+        id: `session-created-${result?.id ?? Date.now()}`,
+      });
     } catch (error: any) {
       setSessionError(error.message ?? "Failed to create session");
+      toast.error(error.message ?? "Failed to create session", {
+        id: "session-create-error",
+      });
     } finally {
       setSessionLoading(false);
     }
@@ -205,41 +229,61 @@ function DemoPage() {
 
   return (
     <>
+      <Toaster
+        position="top-right"
+        richColors
+        closeButton
+        visibleToasts={2}
+        toastOptions={{ duration: 2500 }}
+      />
+      <SessionLiveNotifier enabled={!!currentUser} />
       <SidebarProvider>
         <Sidebar>
           <SidebarHeader></SidebarHeader>
           <SidebarContent>
+            <SidebarGroup>
               <SidebarGroup>
-                <SidebarGroup>
-                  {currentUser ? (
-                    <>
-                      <Button onClick={() => setActiveView("list")}>Documents</Button>
-                       <Button onClick={() => setActiveView("public")}>Public Documents</Button>
-                      <Button onClick={() => setActiveView("tiptap")}>TipTap</Button>
-                      <Button onClick={() => setActiveView("excalidraw")}>
-                        Excalidraw
-                      </Button>
-                      <Button onClick={() => setOpen(true)}>Create session</Button>
+                {currentUser ? (
+                  <>
+                    <Button onClick={() => setActiveView("list")}>
+                      Documents
+                    </Button>
+                    <Button onClick={() => setActiveView("public")}>
+                      Public Documents
+                    </Button>
+                    <Button onClick={() => setActiveView("tiptap")}>
+                      TipTap
+                    </Button>
+                    <Button onClick={() => setActiveView("excalidraw")}>
+                      Excalidraw
+                    </Button>
+                    <Button onClick={() => setOpen(true)}>
+                      Create session
+                    </Button>
 
-                      <CreateSessionDialog
-                        open={open}
-                        onOpenChange={setOpen}
-                        onCreate={handleSessionCreate}
-                        loading={sessionLoading}
-                        error={sessionError}
-                      />
-                      <Button onClick={() => setActiveView("sessions")}>
-                        Sessions
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button onClick={() => setActiveView("login")}>Login</Button>
-                      <Button onClick={() => setActiveView("register")}>Register</Button>
-                    </>
-                  )}
-                </SidebarGroup>
+                    <CreateSessionDialog
+                      open={open}
+                      onOpenChange={setOpen}
+                      onCreate={handleSessionCreate}
+                      loading={sessionLoading}
+                      error={sessionError}
+                    />
+                    <Button onClick={() => setActiveView("sessions")}>
+                      Sessions
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button onClick={() => setActiveView("login")}>
+                      Login
+                    </Button>
+                    <Button onClick={() => setActiveView("register")}>
+                      Register
+                    </Button>
+                  </>
+                )}
               </SidebarGroup>
+            </SidebarGroup>
           </SidebarContent>
           <SidebarFooter></SidebarFooter>
         </Sidebar>
@@ -290,6 +334,7 @@ function DemoPage() {
                         setEditingDocument(null);
                         setActiveView(null);
                       }}
+                      isOwner={editingDocument.isOwner !== false}
                       onSaved={() => {
                         setEditingDocument(null);
                         setActiveView("list");
@@ -331,16 +376,14 @@ function DemoPage() {
                     <p className="text-lg">Please log in to access this view</p>
                   </div>
                 ))}
-              {activeView === "sessions" &&
-                (currentUser ? (
-                  <SessionsPage meId={currentUser?.id ?? ""} />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-muted-foreground">
-                    <p className="text-lg">Please log in to access this view</p>
-                  </div>
-                ))}
-              {activeView === "public" && (
-                <PublicDocuments currentUser={currentUser} />
+              {activeView === "tiptap" && <TipTapPage />}
+              {activeView === "excalidraw" && <ExcalidrawPage />}
+              {activeView === "list" && <DocList onEdit={handleEditDoc} />}
+              {activeView === "sessions" && (
+                <SessionsPage
+                  meId={currentUser?.id ?? ""}
+                  onEdit={handleEditDoc}
+                />
               )}
               {activeView === "login" && (
                 <LoginForm

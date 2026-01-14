@@ -48,5 +48,9 @@ const sessionSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+sessionSchema.methods.canEdit = function(userId) {
+    return this.hostUserId.equals(userId) && this.status === "live";
+};
+
 module.exports = mongoose.model("Session", sessionSchema);
 module.exports.SESSION_STATUSES = SESSION_STATUSES;

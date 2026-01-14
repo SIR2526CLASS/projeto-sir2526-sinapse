@@ -1,6 +1,5 @@
 const Doc = require("../models/Doc");
 
-// CREATE
 async function create(req, res) {
     try {
         const { title, kind, format, content, topic, text, public: isPublic } = req.body;
@@ -41,7 +40,6 @@ async function create(req, res) {
     }
 }
 
-// UPDATE
 async function update(req, res) {
     const { id } = req.params;
     const { title, kind, format, content, text, topic, public: isPublic } = req.body;
@@ -64,8 +62,51 @@ async function update(req, res) {
         );
 
         if (!doc) {
-            return res.status(404).json({ message: "Document not found or not authorized" });
+            return res.status(404).json({ message: "Document not found" });
         }
+
+        const isAuthor = String(doc.author) === String(req.user.sub);
+
+        if (!isAuthor) {
+            if (!doc.title.includes("Session Notes")) {
+                return res.status(403).json({ message: "Not authorized to update this document" });
+            }
+            const Session = require("../models/Session");
+            const Subscription = require("../models/Subscription");
+
+            const sessionTitleBase = doc.title.replace(/ - Session Notes$/, "");
+            const session = await Session.findOne({
+                title: sessionTitleBase,
+                status: "live"
+            });
+
+            if (!session) {
+                return res.status(403).json({ message: "Not authorized to update this document" });
+            }
+
+            const isHost = String(session.hostUserId) === String(req.user.sub);
+            if (!isHost) {
+                const subscription = await Subscription.findOne({
+                    sessionId: session._id,
+                    userId: req.user.sub,
+                    status: "subscribed"
+                });
+
+                if (!subscription) {
+                    return res.status(403).json({ message: "Not authorized to update this document" });
+                }
+            }
+        }
+
+        doc.title = title.trim();
+        doc.kind = kind;
+        doc.format = format;
+        doc.content = content;
+        doc.text = typeof text === 'string' ? text.trim() : undefined;
+        doc.topic = typeof topic === 'string' ? topic.trim() : undefined;
+        doc.updatedAt = Date.now();
+
+        await doc.save();
 
         return res.status(200).json({
             id: doc._id,
@@ -81,11 +122,10 @@ async function update(req, res) {
         });
     } catch (error) {
         console.error("Update document failed:", error);
-        return res.status(400).json({ message: "Failed to update document" });
+        return res.status(400).json({ message: "Failed to update document", error: error.message });
     }
 }
 
-// GET BY ID
 async function getById(req, res) {
     const { id } = req.params;
     try {
@@ -114,7 +154,6 @@ async function getById(req, res) {
     }
 }
 
-// DELETE
 async function remove(req, res) {
     const { id } = req.params;
     try {
@@ -129,20 +168,19 @@ async function remove(req, res) {
     }
 }
 
-// SEARCH
 async function search(req, res) {
-    const { q, kind, format } = req.query; // q = Que
+    const { q, kind, format } = req.query;
     const filter = { author: req.user.sub };
-    
+
     // TITLE OR TEXT
     if (q) {
         filter.$or = [
-            { title: { $regex: q, $options: "i" } }, // option "i" -> case insensitive
+            { title: { $regex: q, $options: "i" } },
             { text: { $regex: q, $options: "i" } }
         ];
     }
-    if (kind) filter.kind = kind; // kind -> type of document
-    if (format) filter.format = format; // format -> format of document
+    if (kind) filter.kind = kind;
+    if (format) filter.format = format;
 
     try {
         const docs = await Doc.find(filter).sort({ updatedAt: -1 });
@@ -160,7 +198,6 @@ async function search(req, res) {
     }
 }
 
-// LIST
 async function list(req, res) {
     try {
         const docs = await Doc.find({ author: req.user.sub }).sort({ updatedAt: -1 });
