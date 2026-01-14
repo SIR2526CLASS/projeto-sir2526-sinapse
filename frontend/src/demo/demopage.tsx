@@ -99,6 +99,8 @@ function DemoPage() {
     const token = localStorage.getItem("token");
     if (!token) return;
 
+    connectSocket(token);
+
     authApi
       .me()
       .then(setCurrentUser)
