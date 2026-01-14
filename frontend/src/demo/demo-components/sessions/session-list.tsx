@@ -16,6 +16,7 @@ export default function SessionsList(props: {
   onCreate: () => void;
   hideCreateCta?: boolean;
   onManage: (session: SessionListItem) => void;
+  onEdit?: (session: SessionListItem) => void;
 }) {
   const {
     loading,
@@ -29,6 +30,7 @@ export default function SessionsList(props: {
     onCreate,
     hideCreateCta,
     onManage,
+    onEdit,
   } = props;
 
   if (loading) {
@@ -82,6 +84,7 @@ export default function SessionsList(props: {
           onSubscribe={() => onSubscribe(s.id)}
           onUnsubscribe={() => onUnsubscribe(s.id)}
           onManage={() => onManage(s)}
+          onEdit={onEdit ? () => onEdit(s) : undefined}
         />
       ))}
     </div>

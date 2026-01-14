@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import * as docsApi from "@/lib/api/docs";
 
 const TOPICS = [
@@ -63,6 +64,10 @@ export default function CreateDocumentDialog({
           topic: topic.trim(),
           text: description.trim() || undefined,
         });
+        toast.success("Document created", {
+          description: name.trim(),
+          id: `doc-created-${name.trim().replace(/\s+/g, "-")}`,
+        });
         setName("");
         setDescription("");
         setFormat(lockedFormat || "");
@@ -82,6 +87,10 @@ export default function CreateDocumentDialog({
       });
 
       onCreated(result);
+      toast.success("Document created", {
+        description: result?.title || name.trim(),
+        id: `doc-created-${result?.id ?? name.trim().replace(/\s+/g, "-")}`,
+      });
       setName("");
       setDescription("");
       setFormat(lockedFormat || "");
@@ -89,6 +98,7 @@ export default function CreateDocumentDialog({
       onClose();
     } catch (err: any) {
       setError(err.message ?? "Failed to create document");
+      toast.error(err.message ?? "Failed to create document", { id: "doc-create-error" });
     } finally {
       setLoading(false);
     }

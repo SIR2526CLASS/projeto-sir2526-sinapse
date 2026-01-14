@@ -9,9 +9,11 @@ router.get("/", requireAuth, sessions.list);
 router.post("/", requireAuth, sessions.create);
 
 router.get("/:id", requireAuth, sessions.getById);
+router.get("/:id/document", requireAuth, sessions.getOrCreateDocument);
 
 router.patch("/:id/join-link", requireAuth, sessions.updateJoinLink);
 router.post("/:id/start", requireAuth, sessions.start);
+router.post("/:id/end", requireAuth, sessions.end);
 
 router.post("/:id/subscribe", requireAuth, subscriptions.subscribe);
 router.post("/:id/unsubscribe", requireAuth, subscriptions.unsubscribe);

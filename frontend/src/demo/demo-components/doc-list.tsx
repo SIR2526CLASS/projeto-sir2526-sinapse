@@ -3,6 +3,7 @@ import * as docsApi from "@/lib/api/docs";
 import { Button } from "@/components/ui/button";
 import PreviewDialog from "./preview-dialog";
 import CreateDocumentDialog from "./create-document-dialog";
+import { toast } from "sonner";
 
 export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
   const [docs, setDocs] = useState<any[]>([]);
@@ -44,6 +45,7 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       onEdit(fullDoc);
     } catch (err: any) {
       setError(err.message ?? "Failed to load document");
+      toast.error(err.message ?? "Failed to load document", { id: "doc-load-error" });
     }
   };
 
@@ -54,6 +56,7 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       setPreviewOpen(true);
     } catch (err: any) {
       setError(err.message ?? "Failed to load document");
+      toast.error(err.message ?? "Failed to load document", { id: "doc-load-error" });
     }
   };
 
@@ -222,8 +225,10 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
                         try {
                           await docsApi.remove(d.id);
                           setDocs((prev) => prev.filter((doc) => doc.id !== d.id));
+                          toast.success("Document deleted", { description: d.title, id: `doc-deleted-${d.id}` });
                         } catch (err: any) {
                           setError(err.message ?? "Failed to delete document");
+                          toast.error(err.message ?? "Failed to delete document", { id: "doc-delete-error" });
                         }
                       }}
                       className="flex-shrink-0"

@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Session = require("../models/Session");
 const Subscription = require("../models/Subscription");
+const Doc = require("../models/Doc");
 
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
@@ -80,7 +81,6 @@ async function getById(req, res) {
     const { id } = req.params;
     if (!isValidObjectId(id)) return res.status(400).json({ message: "Invalid session id" });
 
-    // without joinLink
     const session = await Session.findById(id).select(
       "hostUserId title startsAt status startedAt createdAt updatedAt"
     );
@@ -89,7 +89,6 @@ async function getById(req, res) {
     const userId = req.user.sub;
     const isHost = sameId(session.hostUserId, userId);
 
-    // Check subscription only if not host
     let isSubscribed = false;
     if (!isHost) {
       const sub = await Subscription.findOne({
@@ -102,7 +101,6 @@ async function getById(req, res) {
 
     const canSeeJoinLink = isHost || (isSubscribed && session.status === "live");
 
-    // fetch joinLink when allowed
     let joinLink;
     if (canSeeJoinLink) {
       const withLink = await Session.findById(id).select("joinLink");
@@ -150,8 +148,6 @@ async function updateJoinLink(req, res) {
       return res.status(403).json({ message: "Forbidden: only host can set join link" });
     }
 
-    //if (session.status === "live") return res.status(400).json({ message: "Cannot change join link while live" });
-
     session.joinLink = joinLink.trim();
     await session.save();
 
@@ -193,7 +189,6 @@ async function start(req, res) {
     session.startedAt = new Date();
     await session.save();
 
-    // get subscriptions to emit notifications
     const io = req.app.get("io");
     if (io) {
       const subscriptions = await Subscription.find({
@@ -226,10 +221,173 @@ async function start(req, res) {
   }
 }
 
+async function getOrCreateDocument(req, res) {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid session id" });
+    }
+
+    const session = await Session.findById(id);
+    if (!session) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+
+    const userId = req.user.sub;
+    const isHost = sameId(session.hostUserId, userId);
+
+    if (!isHost) {
+      const sub = await Subscription.findOne({
+        sessionId: id,
+        userId,
+        status: "subscribed",
+      });
+      if (!sub) {
+        return res.status(403).json({ message: "Not subscribed to this session" });
+      }
+    }
+
+    let doc = await Doc.findOne({
+      title: { $regex: `${session.title}.*Session Notes`, $options: "i" },
+      author: session.hostUserId,
+    });
+
+    if (!doc) {
+      doc = await Doc.create({
+        title: `${session.title} - Session Notes`,
+        kind: "richtext",
+        format: "tiptap",
+        topic: "Session",
+        content: {
+          type: "doc",
+          content: [
+            {
+              type: "heading",
+              attrs: { level: 1 },
+              content: [{ type: "text", text: `${session.title}` }]
+            },
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Start taking notes for this session..." }]
+            }
+          ]
+        },
+        author: session.hostUserId,
+      });
+    }
+
+    return res.json({
+      id: doc._id,
+      title: doc.title,
+      kind: doc.kind,
+      format: doc.format,
+      content: doc.content,
+      text: doc.text,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+      sessionId: id,
+      isOwner: isHost,
+    });
+  } catch (error) {
+    console.error("Get or create session document failed:", error);
+    return res.status(400).json({ message: "Failed to get session document" });
+  }
+}
+
+async function end(req, res) {
+  try {
+    const { id } = req.params;
+    const { documentContent } = req.body;
+
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid session id" });
+    }
+
+    const session = await Session.findById(id);
+    if (!session) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+
+    const userId = req.user.sub;
+    if (!sameId(session.hostUserId, userId)) {
+      return res.status(403).json({ message: "Only the host can end the session" });
+    }
+
+    if (session.status !== "live") {
+      return res.status(400).json({ message: "Session is not live" });
+    }
+
+    // Get all subscribers
+    const subscriptions = await Subscription.find({
+      sessionId: id,
+      status: "subscribed",
+    }).select("userId");
+
+    const allUserIds = [session.hostUserId, ...subscriptions.map(s => s.userId)];
+    const uniqueUserIds = Array.from(new Set(allUserIds.map(id => String(id))));
+
+    const documentCopies = [];
+    for (const targetUserId of uniqueUserIds) {
+      try {
+        const docCopy = await Doc.create({
+          title: session.title,
+          kind: "richtext",
+          format: "tiptap",
+          topic: "Session",
+          content: documentContent || {
+            type: "doc",
+            content: [
+              {
+                type: "heading",
+                attrs: { level: 1 },
+                content: [{ type: "text", text: session.title }]
+              }
+            ]
+          },
+          author: targetUserId,
+        });
+        documentCopies.push({
+          userId: targetUserId,
+          documentId: docCopy._id,
+        });
+      } catch (err) {
+        console.error(`Failed to create document copy for user ${targetUserId}:`, err);
+      }
+    }
+
+    session.status = "ended";
+    session.endedAt = new Date();
+    await session.save();
+
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`session:${id}`).emit("session:ended", {
+        sessionId: String(id),
+        message: "Session has ended. Your copy has been saved.",
+      });
+    }
+
+    return res.json({
+      message: "Session ended successfully",
+      session: {
+        id: session._id,
+        status: session.status,
+        endedAt: session.endedAt,
+      },
+      documentCopies,
+    });
+  } catch (error) {
+    console.error("End session failed:", error);
+    return res.status(400).json({ message: "Failed to end session" });
+  }
+}
+
 module.exports = {
   create,
   list,
   getById,
+  getOrCreateDocument,
   updateJoinLink,
   start,
+  end,
 };

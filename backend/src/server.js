@@ -12,7 +12,6 @@ async function startServer() {
 
     const server = http.createServer(app);
 
-    // attach socket.io
     const io = new Server(server, {
       cors: { origin: process.env.CLIENT_ORIGIN }
     });
@@ -27,7 +26,6 @@ async function startServer() {
         const payload = jwt.verify(token, process.env.JWT_SECRET);
         socket.userId = payload.sub;
 
-        // Join a per-user room so you can emit to all tabs/devices
         socket.join(`user:${socket.userId}`);
 
         return next();
@@ -37,10 +35,44 @@ async function startServer() {
     });
 
     io.on("connection", (socket) => {
-      console.log("socket connected", socket.userId, socket.id);
+      console.log("Socket connected:", socket.userId, socket.id);
+      console.log("Total connections:", io.engine.clientsCount);
+
+      socket.on("join:session", (data) => {
+        const { sessionId } = data;
+        if (sessionId) {
+          socket.join(`session:${sessionId}`);
+          const roomSize = io.sockets.adapter.rooms.get(`session:${sessionId}`)?.size || 0;
+          console.log(`User ${socket.userId} joined session ${sessionId} (${roomSize} users in room)`);
+          
+          io.to(`session:${sessionId}`).emit("session:user-count", {
+            sessionId,
+            userCount: roomSize,
+          });
+        }
+      });
+
+      socket.on("document:update", (data) => {
+        const { sessionId, documentId, content } = data;
+        console.log(`Document update from user ${socket.userId}`);
+        console.log(`Session: ${sessionId}, Document: ${documentId}`);
+        
+        if (sessionId) {
+          const roomSize = io.sockets.adapter.rooms.get(`session:${sessionId}`)?.size || 0;
+          console.log(`Broadcasting to ${roomSize} users in session:${sessionId}`);
+          
+          socket.to(`session:${sessionId}`).emit("document:update", {
+            documentId,
+            content,
+            userId: socket.userId,
+          });
+          console.log(`Broadcasted to ${roomSize - 1} other users`);
+        }
+      });
 
       socket.on("disconnect", () => {
-        console.log("socket disconnected", socket.userId, socket.id);
+        console.log("Socket disconnected:", socket.userId, socket.id);
+        console.log("Total connections:", io.engine.clientsCount);
       });
     });
 

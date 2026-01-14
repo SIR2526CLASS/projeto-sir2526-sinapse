@@ -34,7 +34,7 @@ import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
 
 import "./demopage.css";
 import { connectSocket } from "@/lib/socket";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import SessionLiveNotifier from "./demo-components/sessions/session-live-notifier";
 
 type EditingDocument = {
@@ -44,6 +44,8 @@ type EditingDocument = {
   format: string;
   content: any;
   text?: string;
+  sessionId?: string;
+  isOwner?: boolean;
 };
 
 function DemoPage() {
@@ -117,9 +119,15 @@ function DemoPage() {
       setTimeout(() => setLoginSuccess(undefined), 3000);
       connectSocket(token);
 
+      toast.success("Logged in", {
+        description: `Welcome back${user?.email ? ", " + user.email : ""}.`,
+        id: "auth-login",
+      });
+
       //setActiveView("tiptap");
     } catch (error: any) {
       setLoginError(error.message ?? "Login failed");
+      toast.error(error.message ?? "Login failed");
     } finally {
       setLoginLoading(false);
     }
@@ -144,9 +152,13 @@ function DemoPage() {
       const user = await authApi.me();
       setCurrentUser(user);
       connectSocket(token);
+      toast.success("Account created", {
+        description: user?.email ? `Signed in as ${user.email}` : undefined,
+      });
       //setActiveView("tiptap");
     } catch (error: any) {
       setRegisterError(error.message ?? "Register failed");
+      toast.error(error.message ?? "Register failed", { id: "auth-register-error" });
     } finally {
       setRegisterLoading(false);
     }
@@ -159,6 +171,7 @@ function DemoPage() {
     setLoginSuccess(undefined);
     setRegisterError(undefined);
     setActiveView("login");
+    toast.success("Logged out", { id: "auth-logout" });
   }
 
   async function handleEditDoc(doc: EditingDocument) {
@@ -179,8 +192,13 @@ function DemoPage() {
 
       const result = await sessionApi.create({ title, startsAt });
       console.log(result);
+      toast.success("Session created", {
+        description: result?.title || "Your session has been scheduled.",
+        id: `session-created-${result?.id ?? Date.now()}`,
+      });
     } catch (error: any) {
       setSessionError(error.message ?? "Failed to create session");
+      toast.error(error.message ?? "Failed to create session", { id: "session-create-error" });
     } finally {
       setSessionLoading(false);
     }
@@ -188,7 +206,13 @@ function DemoPage() {
 
   return (
     <>
-      <Toaster position="top-right" richColors />
+      <Toaster
+        position="top-right"
+        richColors
+        closeButton
+        visibleToasts={2}
+        toastOptions={{ duration: 2500 }}
+      />
       <SessionLiveNotifier enabled={!!currentUser} />
       <SidebarProvider>
         <Sidebar>
@@ -257,6 +281,7 @@ function DemoPage() {
                       setEditingDocument(null);
                       setActiveView(null);
                     }}
+                    isOwner={editingDocument.isOwner !== false}
                   />
                 ) : (
                   <div className="flex items-center justify-center h-full text-muted-foreground">
@@ -267,7 +292,7 @@ function DemoPage() {
               {activeView === "excalidraw" && <ExcalidrawPage />}
               {activeView === "list" && <DocList onEdit={handleEditDoc} />}
               {activeView === "sessions" && (
-                <SessionsPage meId={currentUser?.id ?? ""} />
+                <SessionsPage meId={currentUser?.id ?? ""} onEdit={handleEditDoc} />
               )}
               {activeView === "login" && (
                 <LoginForm
