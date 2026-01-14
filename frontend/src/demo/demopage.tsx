@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import ExcalidrawWrapper from "@/components/editor/excalidraw";
 import { DocList } from "./demo-components/doc-list";
 import EditorView from "./demo-components/editor-view";
 import {
@@ -21,7 +20,8 @@ import {
 } from "@/components/ui/breadcrumb";
 import { LoginForm } from "./demo-components/login-form";
 import { useEffect, useState } from "react";
-import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
+import TipTapPage from "./demo-components/tiptap-page";
+import ExcalidrawPage from "./demo-components/excalidraw-page";
 
 import * as authApi from "@/lib/api/auth";
 import * as sessionApi from "@/lib/api/session";
@@ -263,8 +263,8 @@ function DemoPage() {
                     <p className="text-lg">Select a document first</p>
                   </div>
                 ))}
-              {activeView === "tiptap" && <SimpleEditor />}
-              {activeView === "excalidraw" && <ExcalidrawWrapper />}
+              {activeView === "tiptap" && <TipTapPage />}
+              {activeView === "excalidraw" && <ExcalidrawPage />}
               {activeView === "list" && <DocList onEdit={handleEditDoc} />}
               {activeView === "sessions" && (
                 <SessionsPage meId={currentUser?.id ?? ""} />

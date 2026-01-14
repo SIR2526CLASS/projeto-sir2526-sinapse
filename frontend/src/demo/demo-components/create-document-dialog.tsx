@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import * as docsApi from "@/lib/api/docs";
 
@@ -21,19 +21,28 @@ type Props = {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (doc: any) => void;
+  lockedFormat?: "tiptap" | "excalidraw";
 };
 
 export default function CreateDocumentDialog({
   isOpen,
   onClose,
   onCreated,
+  lockedFormat,
 }: Props) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [format, setFormat] = useState<"tiptap" | "excalidraw" | "">("");
+  const [format, setFormat] = useState<"tiptap" | "excalidraw" | "">(lockedFormat || "");
   const [topic, setTopic] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+
+  // Sync format with current page
+  useEffect(() => {
+    if (isOpen && lockedFormat) {
+      setFormat(lockedFormat);
+    }
+  }, [isOpen, lockedFormat]);
 
   const handleCreate = async () => {
     if (!name.trim() || !format || !topic) {
@@ -45,6 +54,24 @@ export default function CreateDocumentDialog({
       setLoading(true);
       setError(undefined);
 
+      // Create document window will use the current's page format as default
+      if (lockedFormat) {
+        onCreated({
+          title: name.trim(),
+          kind: format === "excalidraw" ? "diagram" : "richtext",
+          format,
+          topic: topic.trim(),
+          text: description.trim() || undefined,
+        });
+        setName("");
+        setDescription("");
+        setFormat(lockedFormat || "");
+        setTopic("");
+        onClose();
+        return;
+      }
+
+      // Create document on the document page with no locked format
       const result = await docsApi.create({
         title: name.trim(),
         kind: format === "excalidraw" ? "diagram" : "richtext",
@@ -57,7 +84,7 @@ export default function CreateDocumentDialog({
       onCreated(result);
       setName("");
       setDescription("");
-      setFormat("");
+      setFormat(lockedFormat || "");
       setTopic("");
       onClose();
     } catch (err: any) {
@@ -119,6 +146,7 @@ export default function CreateDocumentDialog({
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as "tiptap" | "excalidraw" | "")}
+              disabled={!!lockedFormat}
               className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="">Select format</option>
