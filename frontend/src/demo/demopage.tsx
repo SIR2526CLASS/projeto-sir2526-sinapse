@@ -33,6 +33,9 @@ import { CreateSessionDialog } from "@/demo/demo-components/sessions/create-sess
 import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
 
 import "./demopage.css";
+import { connectSocket } from "@/lib/socket";
+import { Toaster } from "sonner";
+import SessionLiveNotifier from "./demo-components/sessions/session-live-notifier";
 
 type EditingDocument = {
   id: string;
@@ -112,6 +115,7 @@ function DemoPage() {
 
       setLoginSuccess("Logged in successfully");
       setTimeout(() => setLoginSuccess(undefined), 3000);
+      connectSocket(token);
 
       //setActiveView("tiptap");
     } catch (error: any) {
@@ -139,7 +143,7 @@ function DemoPage() {
 
       const user = await authApi.me();
       setCurrentUser(user);
-
+      connectSocket(token);
       //setActiveView("tiptap");
     } catch (error: any) {
       setRegisterError(error.message ?? "Register failed");
@@ -184,6 +188,8 @@ function DemoPage() {
 
   return (
     <>
+      <Toaster position="top-right" richColors />
+      <SessionLiveNotifier enabled={!!currentUser} />
       <SidebarProvider>
         <Sidebar>
           <SidebarHeader></SidebarHeader>
