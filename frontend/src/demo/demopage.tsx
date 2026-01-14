@@ -37,6 +37,8 @@ import "./demopage.css";
 import { connectSocket } from "@/lib/socket";
 import { Toaster, toast } from "sonner";
 import SessionLiveNotifier from "./demo-components/sessions/session-live-notifier";
+import ExcalidrawWrapper from "@/components/editor/excalidraw";
+import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
 
 type EditingDocument = {
   id: string;
@@ -384,6 +386,9 @@ function DemoPage() {
                   meId={currentUser?.id ?? ""}
                   onEdit={handleEditDoc}
                 />
+              )}
+              {activeView === "public" && (
+                <PublicDocuments currentUser={currentUser} />
               )}
               {activeView === "login" && (
                 <LoginForm

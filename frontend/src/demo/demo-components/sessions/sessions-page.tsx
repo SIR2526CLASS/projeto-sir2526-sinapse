@@ -25,7 +25,16 @@ function sortUpcoming(a: SessionListItem, b: SessionListItem) {
 
 type Props = {
   meId: string;
-  onEdit?: (document: { id?: string; title: string; kind: "richtext" | "diagram"; format: string; content: any; text?: string; sessionId?: string; isOwner?: boolean }) => void;
+  onEdit?: (document: {
+    id: string;
+    title: string;
+    kind: "richtext" | "diagram";
+    format: string;
+    content: any;
+    text?: string;
+    sessionId?: string;
+    isOwner?: boolean;
+  }) => void;
 };
 
 export default function SessionsPage({ meId, onEdit }: Props) {
@@ -85,23 +94,23 @@ export default function SessionsPage({ meId, onEdit }: Props) {
       try {
         setLoading(true);
         setError(null);
-        
+
         console.log(`Loading document for session ${session.id}`);
-        
+
         // Fetch or create the session document
         const doc = await sessionApi.getDocument(session.id);
-        
+
         console.log(`Document loaded:`, {
           id: doc.id,
           title: doc.title,
           sessionId: doc.sessionId,
-          isOwner: doc.isOwner
+          isOwner: doc.isOwner,
         });
 
         if (!doc.id) {
           throw new Error("Document ID is missing");
         }
-        
+
         onEdit({
           id: doc.id,
           title: doc.title,
@@ -287,7 +296,9 @@ export default function SessionsPage({ meId, onEdit }: Props) {
               emptyDescription="Browse Upcoming and tap Subscribe on a session."
               onCreate={() => setOpen(true)}
               hideCreateCta
-              onManage={handleManage}              onEdit={handleEditSession}            />
+              onManage={handleManage}
+              onEdit={handleEditSession}
+            />
           </TabsContent>
 
           <TabsContent value="mine">
@@ -301,7 +312,9 @@ export default function SessionsPage({ meId, onEdit }: Props) {
               emptyTitle="You haven’t created any sessions"
               emptyDescription="Create your first session and share it."
               onCreate={() => setOpen(true)}
-              onManage={handleManage}              onEdit={handleEditSession}            />
+              onManage={handleManage}
+              onEdit={handleEditSession}
+            />
           </TabsContent>
         </div>
       </Tabs>
