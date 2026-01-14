@@ -193,6 +193,25 @@ async function start(req, res) {
     session.startedAt = new Date();
     await session.save();
 
+    // get subscriptions to emit notifications
+    const io = req.app.get("io");
+    if (io) {
+      const subscriptions = await Subscription.find({
+        sessionId: session._id,
+        status: "subscribed",
+      }).select("userId");
+
+      for (const sub of subscriptions) {
+        io.to(`user:${sub.userId}`).emit("session:started", {
+          sessionId: String(session._id),
+          title: session.title,
+          joinLink: session.joinLink,
+          startedAt: session.startedAt,
+        });
+      }
+    }
+
+
     return res.json({
       message: "Session started",
       session: {
