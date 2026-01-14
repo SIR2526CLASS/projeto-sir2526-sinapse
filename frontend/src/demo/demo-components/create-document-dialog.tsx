@@ -32,6 +32,7 @@ export default function CreateDocumentDialog({
   const [description, setDescription] = useState("");
   const [format, setFormat] = useState<"tiptap" | "excalidraw" | "">("");
   const [topic, setTopic] = useState("");
+  const [isPublic, setIsPublic] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -51,7 +52,8 @@ export default function CreateDocumentDialog({
         format,
         content: {},
         topic: topic.trim(),
-        text: description.trim() || undefined,
+          text: description.trim() || undefined,
+          public: isPublic,
       });
 
       onCreated(result);
@@ -147,6 +149,13 @@ export default function CreateDocumentDialog({
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
+              <span>Public</span>
+            </label>
           </div>
 
           {/* Error */}

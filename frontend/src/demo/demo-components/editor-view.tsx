@@ -17,11 +17,13 @@ type EditingDocument = {
 type Props = {
   document: EditingDocument;
   onClose: () => void;
+  onSaved?: () => void;
 };
 
 export default function EditorView({
   document,
   onClose,
+  onSaved,
 }: Props) {
   const [editor, setEditor] = useState<Editor | null>(null);
   const [saving, setSaving] = useState(false);
@@ -60,6 +62,7 @@ export default function EditorView({
         format: document.format,
         content,
       });
+      onSaved?.();
     } catch (err: any) {
       setError(err.message ?? "Failed to save document");
     } finally {

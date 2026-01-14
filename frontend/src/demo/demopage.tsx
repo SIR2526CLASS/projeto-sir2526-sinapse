@@ -31,6 +31,7 @@ import { RegisterForm } from "./demo-components/register-form";
 import { CreateSessionDialog } from "@/demo/demo-components/sessions/create-session-dialog";
 
 import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
+import PublicDocuments from "@/demo/demo-components/public-documents";
 
 import "./demopage.css";
 
@@ -51,6 +52,7 @@ function DemoPage() {
     | "register"
     | "list"
     | "editor"
+     | "public"
     | "sessions"
     | null
   >(null);
@@ -59,6 +61,14 @@ function DemoPage() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | undefined>(undefined);
   const [loginSuccess, setLoginSuccess] = useState<string | undefined>(
+    undefined
+  );
+
+  const [registerSuccess, setRegisterSuccess] = useState<string | undefined>(
+    undefined
+  );
+
+  const [saveSuccess, setSaveSuccess] = useState<string | undefined>(
     undefined
   );
 
@@ -93,6 +103,14 @@ function DemoPage() {
       });
   }, []);
 
+  useEffect(() => {
+    if (activeView === "list") {
+      try {
+        window.dispatchEvent(new Event('view:entered:list'));
+      } catch (e) {}
+    }
+  }, [activeView]);
+
   async function handleLogin({
     email,
     password,
@@ -113,7 +131,7 @@ function DemoPage() {
       setLoginSuccess("Logged in successfully");
       setTimeout(() => setLoginSuccess(undefined), 3000);
 
-      //setActiveView("tiptap");
+      setActiveView("list");
     } catch (error: any) {
       setLoginError(error.message ?? "Login failed");
     } finally {
@@ -139,8 +157,10 @@ function DemoPage() {
 
       const user = await authApi.me();
       setCurrentUser(user);
+      setRegisterSuccess("Registered successfully");
+      setTimeout(() => setRegisterSuccess(undefined), 3000);
 
-      //setActiveView("tiptap");
+      setActiveView("list");
     } catch (error: any) {
       setRegisterError(error.message ?? "Register failed");
     } finally {
@@ -155,6 +175,7 @@ function DemoPage() {
     setLoginSuccess(undefined);
     setRegisterError(undefined);
     setActiveView("login");
+    setCurrentUser(null);
   }
 
   async function handleEditDoc(doc: EditingDocument) {
@@ -188,32 +209,37 @@ function DemoPage() {
         <Sidebar>
           <SidebarHeader></SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
               <SidebarGroup>
-                <Button onClick={() => setActiveView("list")}>Documents</Button>
-                <Button onClick={() => setActiveView("editor")}>Editor</Button>
-                <Button onClick={() => setActiveView("tiptap")}>TipTap</Button>
-                <Button onClick={() => setActiveView("excalidraw")}>
-                  Excalidraw
-                </Button>
-                <Button onClick={() => setOpen(true)}>Create session</Button>
+                <SidebarGroup>
+                  {currentUser ? (
+                    <>
+                      <Button onClick={() => setActiveView("list")}>Documents</Button>
+                       <Button onClick={() => setActiveView("public")}>Public Documents</Button>
+                      <Button onClick={() => setActiveView("tiptap")}>TipTap</Button>
+                      <Button onClick={() => setActiveView("excalidraw")}>
+                        Excalidraw
+                      </Button>
+                      <Button onClick={() => setOpen(true)}>Create session</Button>
 
-                <CreateSessionDialog
-                  open={open}
-                  onOpenChange={setOpen}
-                  onCreate={handleSessionCreate}
-                  loading={sessionLoading}
-                  error={sessionError}
-                />
-                <Button onClick={() => setActiveView("sessions")}>
-                  Sessions
-                </Button>
-                <Button onClick={() => setActiveView("login")}>Login</Button>
-                <Button onClick={() => setActiveView("register")}>
-                  Register
-                </Button>
+                      <CreateSessionDialog
+                        open={open}
+                        onOpenChange={setOpen}
+                        onCreate={handleSessionCreate}
+                        loading={sessionLoading}
+                        error={sessionError}
+                      />
+                      <Button onClick={() => setActiveView("sessions")}>
+                        Sessions
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button onClick={() => setActiveView("login")}>Login</Button>
+                      <Button onClick={() => setActiveView("register")}>Register</Button>
+                    </>
+                  )}
+                </SidebarGroup>
               </SidebarGroup>
-            </SidebarGroup>
           </SidebarContent>
           <SidebarFooter></SidebarFooter>
         </Sidebar>
@@ -235,33 +261,86 @@ function DemoPage() {
                 </BreadcrumbList>
               </Breadcrumb>
               <div className="ml-auto flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={handleLogout}>
-                  Logout
-                </Button>
+                {currentUser && (
+                  <Button variant="outline" size="sm" onClick={handleLogout}>
+                    Logout
+                  </Button>
+                )}
               </div>
             </div>
           </header>
           <div className="flex flex-1 flex-col gap-4 p-4">
             <div className="bg-muted/50 mx-auto overflow-auto flex-1 w-full max-w-7xl rounded-xl p-4">
+              {registerSuccess && (
+                <div className="text-sm text-green-600 text-center mb-2">
+                  {registerSuccess}
+                </div>
+              )}
+              {saveSuccess && (
+                <div className="text-sm text-green-600 text-center mb-2">
+                  {saveSuccess}
+                </div>
+              )}
               {activeView === "editor" &&
-                (editingDocument ? (
-                  <EditorView
-                    document={editingDocument}
-                    onClose={() => {
-                      setEditingDocument(null);
-                      setActiveView(null);
-                    }}
-                  />
+                (currentUser ? (
+                  editingDocument ? (
+                    <EditorView
+                      document={editingDocument}
+                      onClose={() => {
+                        setEditingDocument(null);
+                        setActiveView(null);
+                      }}
+                      onSaved={() => {
+                        setEditingDocument(null);
+                        setActiveView("list");
+                        setSaveSuccess("Saved");
+                        setTimeout(() => setSaveSuccess(undefined), 3000);
+                      }}
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-muted-foreground">
+                      <p className="text-lg">Select a document first</p>
+                    </div>
+                  )
                 ) : (
                   <div className="flex items-center justify-center h-full text-muted-foreground">
-                    <p className="text-lg">Select a document first</p>
+                    <p className="text-lg">Please log in to access this view</p>
                   </div>
                 ))}
-              {activeView === "tiptap" && <SimpleEditor />}
-              {activeView === "excalidraw" && <ExcalidrawWrapper />}
-              {activeView === "list" && <DocList onEdit={handleEditDoc} />}
-              {activeView === "sessions" && (
-                <SessionsPage meId={currentUser?.id ?? ""} />
+              {activeView === "tiptap" &&
+                (currentUser ? (
+                  <SimpleEditor />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground">
+                    <p className="text-lg">Please log in to access this view</p>
+                  </div>
+                ))}
+              {activeView === "excalidraw" &&
+                (currentUser ? (
+                  <ExcalidrawWrapper />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground">
+                    <p className="text-lg">Please log in to access this view</p>
+                  </div>
+                ))}
+              {activeView === "list" &&
+                (currentUser ? (
+                  <DocList onEdit={handleEditDoc} />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground">
+                    <p className="text-lg">Please log in to access this view</p>
+                  </div>
+                ))}
+              {activeView === "sessions" &&
+                (currentUser ? (
+                  <SessionsPage meId={currentUser?.id ?? ""} />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground">
+                    <p className="text-lg">Please log in to access this view</p>
+                  </div>
+                ))}
+              {activeView === "public" && (
+                <PublicDocuments currentUser={currentUser} />
               )}
               {activeView === "login" && (
                 <LoginForm
