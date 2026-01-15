@@ -97,7 +97,8 @@ export default function EditorView({
 
     const handleSessionEnded = (data: any) => {
       toast.success(
-        data.message || "Session has ended. Your copy has been saved."
+        data.message ||
+          'Sessão terminada. Foi guardada uma cópia em "Os Meus Documentos".'
       );
       setTimeout(() => {
         onClose();
@@ -215,7 +216,7 @@ export default function EditorView({
           : editor?.getJSON();
 
       if (!content) {
-        setError("No content to save");
+        setError("Sem conteúdo para guardar");
         return;
       }
 
@@ -239,7 +240,7 @@ export default function EditorView({
       }
     } catch (err: any) {
       console.error("Save failed:", err);
-      setError(err.message ?? "Failed to save document");
+      setError(err.message ?? "Falha ao guardar o documento");
     } finally {
       setSaving(false);
     }
@@ -249,7 +250,7 @@ export default function EditorView({
     if (!document.sessionId) return;
 
     const confirmed = window.confirm(
-      "Are you sure you want to end this session? A copy of the document will be saved for all participants."
+      "Terminar esta sessão? Uma cópia do documento será guardada para todos os participantes."
     );
 
     if (!confirmed) return;
@@ -266,15 +267,17 @@ export default function EditorView({
 
       await sessionApi.end(document.sessionId, content);
 
-      toast.success("Session ended. Copies saved for all participants.");
+      toast.success(
+        "Sessão terminada. Foi guardada uma cópia para todos os participantes."
+      );
 
       setTimeout(() => {
         onClose();
       }, 2000);
     } catch (err: any) {
       console.error("End session failed:", err);
-      setError(err.message ?? "Failed to end session");
-      toast.error(err.message ?? "Failed to end session");
+      setError(err.message ?? "Falha ao encerrar a sessão");
+      toast.error(err.message ?? "Falha ao encerrar a sessão");
     } finally {
       setEndingSession(false);
     }
@@ -303,7 +306,7 @@ export default function EditorView({
             onClick={onClose}
             disabled={saving || endingSession}
           >
-            Close
+            Fechar
           </Button>
           {isOwner && document.sessionId && (
             <Button
@@ -311,12 +314,12 @@ export default function EditorView({
               onClick={handleEndSession}
               disabled={saving || endingSession}
             >
-              {endingSession ? "Ending..." : "End Session"}
+              {endingSession ? "A encerrar..." : "End Session"}
             </Button>
           )}
           {isOwner && (
             <Button onClick={handleSave} disabled={saving || endingSession}>
-              {saving ? "Saving..." : "Save"}
+              {saving ? "A guardar..." : "Guardar"}
             </Button>
           )}
         </div>
