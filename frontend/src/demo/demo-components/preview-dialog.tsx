@@ -74,7 +74,10 @@ export default function PreviewDialog({ isOpen, onClose, document }: Props) {
           )}
 
           {isDiagram && (
-            <div className="border rounded-md overflow-hidden" style={{ height: 480 }}>
+            <div
+              className="border rounded-md overflow-hidden"
+              style={{ height: 480 }}
+            >
               <Excalidraw
                 initialData={normalizedExcalidrawData}
                 viewModeEnabled
@@ -86,13 +89,13 @@ export default function PreviewDialog({ isOpen, onClose, document }: Props) {
 
           {!isDiagram && document.format !== "tiptap" && (
             <div className="text-muted-foreground">
-              <p>Preview not available for {document.format} format</p>
+              <p>Previsualização não disponível para {document.format}</p>
             </div>
           )}
         </div>
 
         <div className="flex items-center justify-end gap-2 p-4 border-t">
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>Fechar</Button>
         </div>
       </div>
     </div>

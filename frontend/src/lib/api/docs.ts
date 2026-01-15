@@ -7,6 +7,7 @@ export type DocCreateInput = {
     content: any;
     topic?: string;
     text?: string;
+    public?: boolean;
 };
 
 export type DocCreateResponse = {
@@ -16,6 +17,7 @@ export type DocCreateResponse = {
     format: string;
     topic?: string;
     text?: string;
+    public?: boolean;
     createdAt: string;
     updatedAt: string;
 };
@@ -28,14 +30,10 @@ export type DocGetResponse = {
     topic?: string;
     text?: string;
     content: any;
+    public?: boolean;
     createdAt: string;
     updatedAt: string;
 };
-
-// async function get() {
-//     const response = await fetch(API_URL + '/docs')
-//     const docs = await response.json();
-// }
 
 async function create(doc: DocCreateInput): Promise<DocCreateResponse> {
     const token = localStorage.getItem("token");
@@ -49,9 +47,6 @@ async function create(doc: DocCreateInput): Promise<DocCreateResponse> {
         },
         body: JSON.stringify(doc)
     })
-
-    console.log(doc);
-    console.log("token:", token);
 
     if (!response) throw new Error(`Failed to create new ${doc.kind} document.`);
     const data = await response.json();
@@ -76,6 +71,17 @@ async function list(): Promise<DocCreateResponse[]> {
     return data as DocCreateResponse[];
 }
 
+async function listPublic(): Promise<DocCreateResponse[]> {
+    const response = await fetch(`${API_URL}/api/docs/public`, {
+        method: 'GET',
+    });
+
+    if (!response.ok) throw new Error(`Failed to fetch public documents: HTTP ${response.status}`);
+
+    const data = await response.json();
+    return data as DocCreateResponse[];
+}
+
 async function remove(id: string): Promise<void> {
     const token = localStorage.getItem("token");
     if (!token) throw new Error("Not logged in");
@@ -88,6 +94,21 @@ async function remove(id: string): Promise<void> {
     });
 
     if (!response.ok) throw new Error(`Failed to delete document: HTTP ${response.status}`);
+}
+
+async function copy(id: string): Promise<DocCreateResponse> {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Not logged in");
+
+    const response = await fetch(`${API_URL}/api/docs/copy/${id}`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        }
+    });
+
+    if (!response.ok) throw new Error(`Failed to copy document: HTTP ${response.status}`);
+    return await response.json();
 }
 
 async function get(id: string): Promise<DocGetResponse> {
@@ -114,8 +135,25 @@ async function update(id: string, data: Partial<DocCreateInput>): Promise<DocGet
     body: JSON.stringify(data)
   });
   
-  if (!response.ok) throw new Error(`Failed to update document: HTTP ${response.status}`);
-  return await response.json();
+  const text = await response.text();
+  
+  if (!response.ok) {
+    let errorMessage = `Failed to update document: HTTP ${response.status}`;
+    try {
+      const errorData = JSON.parse(text);
+      errorMessage = errorData.message || errorMessage;
+    } catch {
+      console.error('Received non-JSON response:', text.substring(0, 500));
+    }
+    throw new Error(errorMessage);
+  }
+  
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    console.error('Failed to parse response as JSON:', text.substring(0, 500));
+    throw new Error('Invalid response from server');
+  }
 }
 
-export { create, list, remove, get, update }
+export { create, list, remove, get, update, listPublic, copy }

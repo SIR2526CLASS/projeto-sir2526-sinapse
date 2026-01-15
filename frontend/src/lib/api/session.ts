@@ -78,9 +78,6 @@ async function create(session: SessionCreateInput): Promise<SessionCreateRespons
     body: JSON.stringify(session)
   })
 
-  console.log(session);
-  console.log("token:", token);
-
   if (!response) throw new Error(`Failed to create new ${session.title} session.`);
   const data = await response.json();
 
@@ -202,4 +199,61 @@ async function start(sessionId: string): Promise<{
   return data;
 }
 
-export { create, list, subscribe, unsubscribe, updateJoinLink, start };
+async function getDocument(sessionId: string): Promise<{
+  id: string;
+  title: string;
+  kind: "richtext" | "diagram";
+  format: string;
+  content: any;
+  text?: string;
+  sessionId: string;
+  isOwner: boolean;
+}> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+
+  const response = await fetch(`${API_URL}/api/sessions/${sessionId}/document`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message || text || `HTTP ${response.status}`);
+  }
+
+  return data;
+}
+
+async function end(sessionId: string, documentContent: any): Promise<{
+  message: string;
+  session: { id: string; status: "ended"; endedAt: string };
+  documentCopies: Array<{ userId: string; documentId: string }>;
+}> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Not logged in");
+
+  const response = await fetch(`${API_URL}/api/sessions/${sessionId}/end`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ documentContent }),
+  });
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message || text || `HTTP ${response.status}`);
+  }
+
+  return data;
+}
+
+export { create, list, subscribe, unsubscribe, updateJoinLink, start, getDocument, end };

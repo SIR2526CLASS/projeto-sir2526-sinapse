@@ -60,7 +60,7 @@ export function ManageSessionDialog({
 
       onOpenChange(false);
     } catch (e: any) {
-      setError(e?.message || "Failed to start session");
+      setError(e?.message || "Não foi possível dar início à sessão");
     } finally {
       setLoading(false);
     }
@@ -70,17 +70,17 @@ export function ManageSessionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-lg">
         <DialogHeader>
-          <DialogTitle>Start session</DialogTitle>
+          <DialogTitle>Começar a sessão</DialogTitle>
           <DialogDescription>
-            Paste the participation link, then start. It will be used for
-            subscribers to join.
+            Cola a ligação de participação e depois inicia a sessão. Esta será
+            usada para que os subscritores possam participar.
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
           {title && (
             <div className="text-sm text-muted-foreground">
-              Session:{" "}
+              Sessão:{" "}
               <span className="font-medium text-foreground">{title}</span>
               {status && (
                 <>
@@ -92,7 +92,7 @@ export function ManageSessionDialog({
           )}
 
           <div className="grid gap-2">
-            <Label htmlFor="joinLink">Join link</Label>
+            <Label htmlFor="joinLink">Ligação de participação</Label>
             <Input
               id="joinLink"
               placeholder="https://meet.google.com/..."
@@ -112,7 +112,7 @@ export function ManageSessionDialog({
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            Cancel
+            Cancelar
           </Button>
 
           <Button
@@ -120,7 +120,7 @@ export function ManageSessionDialog({
             onClick={handleStart}
             disabled={!canStart || loading}
           >
-            {loading ? "Starting..." : "Start session"}
+            {loading ? "A começar…" : "Começar sessão"}
           </Button>
         </DialogFooter>
       </DialogContent>

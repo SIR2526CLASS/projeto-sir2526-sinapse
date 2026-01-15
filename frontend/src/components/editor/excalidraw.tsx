@@ -10,17 +10,21 @@ type Props = {
   onReady?: (api: { getContent: () => any }) => void;
 };
 
-const ExcalidrawWrapper: React.FC<Props> = ({ initialData, onChange, onReady }) => {
+const ExcalidrawWrapper: React.FC<Props> = ({
+  initialData,
+  onChange,
+  onReady,
+}) => {
   const elementsRef = React.useRef<any[]>([]);
   const appStateRef = React.useRef<any>(null);
   const filesRef = React.useRef<any>(null);
 
   const normalizedData = React.useMemo(() => {
     if (!initialData) return undefined;
-    
+
     const appState = initialData.appState || {};
     const files = initialData.files || {};
-    
+
     return {
       elements: initialData.elements || [],
       appState: {
@@ -34,8 +38,8 @@ const ExcalidrawWrapper: React.FC<Props> = ({ initialData, onChange, onReady }) 
   React.useEffect(() => {
     if (onReady) {
       const api = {
-        getContent: () => ({ 
-          elements: elementsRef.current, 
+        getContent: () => ({
+          elements: elementsRef.current,
           appState: appStateRef.current,
           files: filesRef.current || {},
         }),
@@ -46,8 +50,8 @@ const ExcalidrawWrapper: React.FC<Props> = ({ initialData, onChange, onReady }) 
   }, []);
 
   return (
-    <div className="flex h-full w-full">
-      <div className="flex-1 min-h-0">
+    <div className="flex h-full min-w-300">
+      <div className="flex-1 min-h-300">
         <Excalidraw
           initialData={normalizedData}
           onChange={(elementsArg: any, state: any, files: any) => {
@@ -55,8 +59,8 @@ const ExcalidrawWrapper: React.FC<Props> = ({ initialData, onChange, onReady }) 
             appStateRef.current = state || null;
             filesRef.current = files || {};
             if (onChange) {
-              onChange({ 
-                elements: elementsRef.current, 
+              onChange({
+                elements: elementsRef.current,
                 appState: appStateRef.current,
                 files: filesRef.current,
               });

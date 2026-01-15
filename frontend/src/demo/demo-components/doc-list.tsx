@@ -3,6 +3,7 @@ import * as docsApi from "@/lib/api/docs";
 import { Button } from "@/components/ui/button";
 import PreviewDialog from "./preview-dialog";
 import CreateDocumentDialog from "./create-document-dialog";
+import { toast } from "sonner";
 
 export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
   const [docs, setDocs] = useState<any[]>([]);
@@ -13,24 +14,47 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<any>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    async function load() {
+    const loadDocuments = async () => {
       try {
         setLoading(true);
         setError(undefined);
         const data = await docsApi.list();
         if (mounted) setDocs(data || []);
       } catch (err: any) {
-        if (mounted) setError(err.message ?? "Failed to load documents");
+        if (mounted) setError(err.message ?? "Falha ao carregar documentos");
       } finally {
         if (mounted) setLoading(false);
       }
-    }
-    load();
+    };
+    loadDocuments();
+
+    const onViewEntered = (e: any) => {
+      loadDocuments();
+    };
+
+    const onDocCreated = (e: any) => {
+      const detail = e?.detail;
+      if (!detail) return;
+      setDocs((prev) => [detail, ...prev]);
+    };
+
+    window.addEventListener(
+      "view:entered:list",
+      onViewEntered as EventListener
+    );
+    window.addEventListener("doc:created", onDocCreated as EventListener);
+
     return () => {
       mounted = false;
+      window.removeEventListener(
+        "view:entered:list",
+        onViewEntered as EventListener
+      );
+      window.removeEventListener("doc:created", onDocCreated as EventListener);
     };
   }, []);
 
@@ -43,7 +67,10 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       const fullDoc = await docsApi.get(doc.id);
       onEdit(fullDoc);
     } catch (err: any) {
-      setError(err.message ?? "Failed to load document");
+      setError(err.message ?? "Falha ao carregar documento");
+      toast.error(err.message ?? "Falha ao carregar documento", {
+        id: "doc-load-error",
+      });
     }
   };
 
@@ -53,7 +80,56 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       setPreviewDoc(fullDoc);
       setPreviewOpen(true);
     } catch (err: any) {
-      setError(err.message ?? "Failed to load document");
+      setError(err.message ?? "Falha ao carregar documento");
+      toast.error(err.message ?? "Falha ao carregar documento", {
+        id: "doc-load-error",
+      });
+    }
+  };
+
+  const togglePublic = async (doc: any) => {
+    try {
+      setTogglingId(doc.id);
+      const full = await docsApi.get(doc.id);
+      const payload: any = {
+        title: full.title,
+        kind: full.kind,
+        format: full.format,
+        content: full.content,
+        topic: full.topic,
+        text: full.text,
+        public: !full.public,
+      };
+      const updated = await docsApi.update(doc.id, payload);
+      setDocs((prev) =>
+        prev.map((d) =>
+          d.id === doc.id
+            ? {
+                ...d,
+                public:
+                  typeof updated.public === "boolean"
+                    ? updated.public
+                    : !d.public,
+              }
+            : d
+        )
+      );
+      try {
+        const detail = {
+          id: doc.id,
+          public:
+            typeof updated.public === "boolean" ? updated.public : !doc.public,
+        };
+        window.dispatchEvent(
+          new CustomEvent("doc:visibilityChanged", { detail })
+        );
+      } catch (e) {}
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message ?? "Falha ao atualizar visibilidade do documento");
+      alert(err.message ?? "Falha ao atualizar visibilidade do documento");
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -77,23 +153,26 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
     }
   };
 
-  if (loading) return <div className="p-4">Loading documents...</div>;
+  if (loading) return <div className="p-4">A carregar documentos...</div>;
   if (error) return <div className="p-4 text-destructive">{error}</div>;
 
   // Get unique topics from all documents
-  const allTopics = Array.from(new Set(docs.map(doc => doc.topic).filter(Boolean)));
+  const allTopics = Array.from(
+    new Set(docs.map((doc) => doc.topic).filter(Boolean))
+  );
 
   const filteredDocs = docs.filter((doc) => {
-    const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesTopic = selectedTopics.length === 0 || selectedTopics.includes(doc.topic);
+    const matchesSearch = doc.title
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    const matchesTopic =
+      selectedTopics.length === 0 || selectedTopics.includes(doc.topic);
     return matchesSearch && matchesTopic;
   });
 
   const toggleTopic = (topic: string) => {
-    setSelectedTopics(prev => 
-      prev.includes(topic) 
-        ? prev.filter(t => t !== topic)
-        : [...prev, topic]
+    setSelectedTopics((prev) =>
+      prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]
     );
   };
 
@@ -109,23 +188,23 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
         <div className="px-4 py-3 border-b">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-semibold">Documents</h1>
+              <h1 className="text-2xl font-semibold">Os meus Documentos</h1>
               <span className="text-sm text-muted-foreground bg-muted/50 px-2 py-1 rounded">
                 {filteredDocs.length} / {docs.length}
               </span>
             </div>
             <Button onClick={handleCreateDocument} size="sm">
-              + Create
+              + Criar
             </Button>
           </div>
           <input
             type="text"
-            placeholder="Search documents..."
+            placeholder="Procurar documentos..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
-          
+
           {/* Topic Filters */}
           {allTopics.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-3">
@@ -144,7 +223,7 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
               ))}
               {selectedTopics.length > 0 && (
                 <button
-                  onClick={() => setSelectedTopics([])} 
+                  onClick={() => setSelectedTopics([])}
                   className="px-3 py-1 rounded-full text-xs font-medium bg-destructive/10 text-destructive hover:bg-destructive/20"
                 >
                   Clear filters
@@ -159,10 +238,14 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
           {filteredDocs.length === 0 ? (
             <div className="flex items-center justify-center h-full text-muted-foreground">
               <div className="text-center">
-                <p className="text-lg mb-4">{docs.length === 0 ? "No documents yet" : "No documents match your search"}</p>
+                <p className="text-lg mb-4">
+                  {docs.length === 0
+                    ? "Sem documentos"
+                    : "Nenhum documento corresponde à tua pesquisa"}
+                </p>
                 {docs.length === 0 && (
                   <Button onClick={handleCreateDocument} variant="outline">
-                    Create your first document
+                    Cria o teu primeiro documento
                   </Button>
                 )}
               </div>
@@ -184,6 +267,9 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
                           {d.topic}
                         </div>
                       )}
+                      <div className="ml-2 text-xs text-muted-foreground">
+                        {d.public ? "Public" : "Private"}
+                      </div>
                     </div>
                     {d.text && (
                       <p className="text-left text-sm text-muted-foreground mb-2">
@@ -205,7 +291,7 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
                       onClick={() => handlePreviewDocument(d)}
                       className="flex-shrink-0"
                     >
-                      Preview
+                      Previsualizar
                     </Button>
                     <Button
                       size="sm"
@@ -213,7 +299,20 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
                       onClick={() => handleEditDocument(d)}
                       className="flex-shrink-0"
                     >
-                      Edit
+                      Editar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => togglePublic(d)}
+                      className="flex-shrink-0"
+                      disabled={togglingId === d.id}
+                    >
+                      {togglingId === d.id
+                        ? "A atualizar..."
+                        : d.public
+                        ? "Tornar público"
+                        : "Tornar privado"}
                     </Button>
                     <Button
                       size="sm"
@@ -221,14 +320,24 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
                       onClick={async () => {
                         try {
                           await docsApi.remove(d.id);
-                          setDocs((prev) => prev.filter((doc) => doc.id !== d.id));
+                          setDocs((prev) =>
+                            prev.filter((doc) => doc.id !== d.id)
+                          );
+                          toast.success("Documento apagado", {
+                            description: d.title,
+                            id: `doc-deleted-${d.id}`,
+                          });
                         } catch (err: any) {
-                          setError(err.message ?? "Failed to delete document");
+                          setError(err.message ?? "Falha ao criar documento");
+                          toast.error(
+                            err.message ?? "Falha ao criar documento",
+                            { id: "doc-delete-error" }
+                          );
                         }
                       }}
                       className="flex-shrink-0"
                     >
-                      Delete
+                      Apagar
                     </Button>
                   </div>
                 </div>
@@ -254,7 +363,7 @@ export function DocList({ onEdit }: { onEdit: (doc: any) => void }) {
       <CreateDocumentDialog
         isOpen={createDialogOpen}
         onClose={() => setCreateDialogOpen(false)}
-        onCreated={(newDoc) => setDocs([newDoc, ...docs])}
+        onCreated={(newDoc) => setDocs((prev) => [newDoc, ...prev])}
       />
     </>
   );
