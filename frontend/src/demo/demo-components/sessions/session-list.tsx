@@ -65,7 +65,7 @@ export default function SessionsList(props: {
           <p className="text-sm text-muted-foreground">{emptyDescription}</p>
           {!hideCreateCta && (
             <div>
-              <Button onClick={onCreate}>Create session</Button>
+              <Button onClick={onCreate}>Criar sessão</Button>
             </div>
           )}
         </CardContent>

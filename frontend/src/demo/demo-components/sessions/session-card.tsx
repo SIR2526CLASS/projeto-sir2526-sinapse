@@ -45,9 +45,9 @@ function statusLabel(status: SessionStatus) {
 }
 
 function formatStartsAt(startsAt: string | null) {
-  if (!startsAt) return "No time set";
+  if (!startsAt) return "Não foi definida a hora";
   const d = new Date(startsAt);
-  if (Number.isNaN(d.getTime())) return "Invalid date";
+  if (Number.isNaN(d.getTime())) return "Data inválida";
   return d.toLocaleString(undefined, {
     weekday: "short",
     month: "short",
@@ -91,7 +91,7 @@ export default function SessionCard(props: {
               </span>
               {typeof session.subscriberCount === "number" && (
                 <span className="text-sm text-muted-foreground">
-                  • {session.subscriberCount} subscribed
+                  • {session.subscriberCount} subscrito
                 </span>
               )}
             </div>
@@ -101,20 +101,20 @@ export default function SessionCard(props: {
             {session.status === "live" ? (
               isHost ? (
                 <Button variant="default" onClick={onEdit}>
-                  Open
+                  Abrir
                 </Button>
               ) : (
                 <Button variant="secondary" onClick={onEdit}>
-                  Check Session
+                  Consultar sessão
                 </Button>
               )
             ) : isHost ? (
               <Button variant="outline" onClick={onManage}>
-                Manage
+                Gerir
               </Button>
             ) : isSubscribed ? (
               <Button variant="secondary" onClick={onUnsubscribe}>
-                Unsubscribe
+                Cancelar subscrição
               </Button>
             ) : (
               <Button onClick={onSubscribe}>Subscribe</Button>
@@ -124,11 +124,11 @@ export default function SessionCard(props: {
       </CardHeader>
 
       <CardContent className="pt-0">
-        <div className="text-sm text-muted-foreground">
+        {/* <div className="text-sm text-muted-foreground">
           <span className="underline underline-offset-4 cursor-pointer">
             Open details
           </span>
-        </div>
+        </div> */}
       </CardContent>
     </Card>
   );

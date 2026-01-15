@@ -78,7 +78,7 @@ export default function SessionsPage({ meId, onEdit }: Props) {
       console.log(result);
       loadSessions();
     } catch (error: any) {
-      setSessionError(error.message ?? "Failed to create session");
+      setSessionError(error.message ?? "Falha ao criar sessão");
     } finally {
       setSessionLoading(false);
     }
@@ -95,12 +95,12 @@ export default function SessionsPage({ meId, onEdit }: Props) {
         setLoading(true);
         setError(null);
 
-        console.log(`Loading document for session ${session.id}`);
+        console.log(`A carregar documento para a sessão ${session.id}`);
 
         // Fetch or create the session document
         const doc = await sessionApi.getDocument(session.id);
 
-        console.log(`Document loaded:`, {
+        console.log(`Documento carregado:`, {
           id: doc.id,
           title: doc.title,
           sessionId: doc.sessionId,
@@ -108,7 +108,7 @@ export default function SessionsPage({ meId, onEdit }: Props) {
         });
 
         if (!doc.id) {
-          throw new Error("Document ID is missing");
+          throw new Error("ID do documento em falta");
         }
 
         onEdit({
@@ -122,8 +122,8 @@ export default function SessionsPage({ meId, onEdit }: Props) {
           isOwner: session.hostUserId === me,
         });
       } catch (error: any) {
-        console.error(`Failed to load document:`, error);
-        setError(error?.message || "Failed to load session document");
+        console.error(`Falha ao carregar documento:`, error);
+        setError(error?.message || "Falha ao carregar o documento da sessão");
       } finally {
         setLoading(false);
       }
@@ -138,7 +138,7 @@ export default function SessionsPage({ meId, onEdit }: Props) {
       const sessions = await sessionApi.list(); // returns SessionListItem[]
       setSessions(sessions);
     } catch (error: any) {
-      setError(error?.message || "Failed to load sessions");
+      setError(error?.message || "Falha ao carregar sessões");
     } finally {
       setLoading(false);
     }
@@ -203,9 +203,9 @@ export default function SessionsPage({ meId, onEdit }: Props) {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Sessions</h1>
+          <h1 className="text-2xl font-semibold">Sessões de mentoria</h1>
           <p className="text-sm text-muted-foreground">
-            Create, subscribe, and join live sessions.
+            Cria, subscreve e participa em sessões em direto.
           </p>
         </div>
 
@@ -215,16 +215,16 @@ export default function SessionsPage({ meId, onEdit }: Props) {
             onClick={() => void loadSessions()}
             disabled={loading}
           >
-            Refresh
+            Atualizar
           </Button>
-          <Button onClick={() => setOpen(true)}>Create session</Button>
+          <Button onClick={() => setOpen(true)}>Criar sessão</Button>
         </div>
       </div>
 
       {/* Search */}
       <div className="mt-6">
         <Input
-          placeholder="Search sessions by title…"
+          placeholder="Procura sessões pelo título…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -237,10 +237,10 @@ export default function SessionsPage({ meId, onEdit }: Props) {
         className="mt-6"
       >
         <TabsList>
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-          <TabsTrigger value="live">Live</TabsTrigger>
-          <TabsTrigger value="subscribed">Subscribed</TabsTrigger>
-          <TabsTrigger value="mine">Mine</TabsTrigger>
+          <TabsTrigger value="upcoming">Próximas</TabsTrigger>
+          <TabsTrigger value="live">Em direto</TabsTrigger>
+          <TabsTrigger value="subscribed">Subscritas</TabsTrigger>
+          <TabsTrigger value="mine">Minhas</TabsTrigger>
         </TabsList>
 
         <div className="mt-4">
@@ -260,8 +260,8 @@ export default function SessionsPage({ meId, onEdit }: Props) {
               me={me}
               onSubscribe={subscribe}
               onUnsubscribe={unsubscribe}
-              emptyTitle="No upcoming sessions"
-              emptyDescription="Create one to get started."
+              emptyTitle="Sem sessões próximas"
+              emptyDescription="Cria uma para começar."
               onCreate={() => setOpen(true)}
               onManage={handleManage}
               onEdit={handleEditSession}
@@ -276,8 +276,8 @@ export default function SessionsPage({ meId, onEdit }: Props) {
               me={me}
               onSubscribe={subscribe}
               onUnsubscribe={unsubscribe}
-              emptyTitle="No live sessions right now"
-              emptyDescription="Check back later or create a session."
+              emptyTitle="Sem sessões em direto neste momento"
+              emptyDescription="Volta mais tarde ou cria uma sessão."
               onCreate={() => setOpen(true)}
               onManage={handleManage}
               onEdit={handleEditSession}
@@ -292,8 +292,8 @@ export default function SessionsPage({ meId, onEdit }: Props) {
               me={me}
               onSubscribe={subscribe}
               onUnsubscribe={unsubscribe}
-              emptyTitle="You haven’t subscribed to any sessions"
-              emptyDescription="Browse Upcoming and tap Subscribe on a session."
+              emptyTitle="Ainda não subscreveste nenhuma sessão"
+              emptyDescription="Explora as próximas sessões e subscreve uma."
               onCreate={() => setOpen(true)}
               hideCreateCta
               onManage={handleManage}
@@ -309,8 +309,8 @@ export default function SessionsPage({ meId, onEdit }: Props) {
               me={me}
               onSubscribe={subscribe}
               onUnsubscribe={unsubscribe}
-              emptyTitle="You haven’t created any sessions"
-              emptyDescription="Create your first session and share it."
+              emptyTitle="Ainda não criaste nenhuma sessão"
+              emptyDescription="Cria a tua primeira sessão e partilha-a."
               onCreate={() => setOpen(true)}
               onManage={handleManage}
               onEdit={handleEditSession}

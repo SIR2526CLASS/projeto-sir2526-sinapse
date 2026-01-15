@@ -86,17 +86,17 @@ export function CreateSessionDialog({ open, onOpenChange, onCreate }: Props) {
       <DialogContent className="min-w-200 p-0">
         <div className="p-6 pb-0">
           <DialogHeader>
-            <DialogTitle>Create session</DialogTitle>
+            <DialogTitle>Criar sessão</DialogTitle>
             <DialogDescription>
-              Choose a date and time. This will be the scheduled start.
+              Escolhe uma data e hora. Esta será a hora de início agendada.
             </DialogDescription>
           </DialogHeader>
 
           <div className="mt-4 grid gap-2">
-            <Label htmlFor="title">Title</Label>
+            <Label htmlFor="title">Título</Label>
             <Input
               id="title"
-              placeholder="Mentoring session"
+              placeholder="Sessão de mentoria"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -147,7 +147,7 @@ export function CreateSessionDialog({ open, onOpenChange, onCreate }: Props) {
               <div className="text-sm">
                 {date && selectedTime ? (
                   <>
-                    Scheduled for{" "}
+                    Agendada para{" "}
                     <span className="font-medium">
                       {date.toLocaleDateString("en-US", {
                         weekday: "long",
@@ -155,10 +155,10 @@ export function CreateSessionDialog({ open, onOpenChange, onCreate }: Props) {
                         month: "long",
                       })}
                     </span>{" "}
-                    at <span className="font-medium">{selectedTime}</span>.
+                    às <span className="font-medium">{selectedTime}</span>.
                   </>
                 ) : (
-                  <>Select a date and time.</>
+                  <>Seleciona uma data e hora.</>
                 )}
               </div>
               <div className="md:ml-auto gap-2">
@@ -168,7 +168,7 @@ export function CreateSessionDialog({ open, onOpenChange, onCreate }: Props) {
                     variant="secondary"
                     className="w-full md:w-auto"
                   >
-                    Cancel
+                    Cancelar
                   </Button>
                 </DialogClose>
                 <Button
@@ -178,7 +178,7 @@ export function CreateSessionDialog({ open, onOpenChange, onCreate }: Props) {
                   variant="outline"
                   onClick={handleCreate}
                 >
-                  Create
+                  Criar
                 </Button>
               </div>
             </CardFooter>

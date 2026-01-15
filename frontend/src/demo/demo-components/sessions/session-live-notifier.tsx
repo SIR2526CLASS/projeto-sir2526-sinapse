@@ -20,10 +20,10 @@ export default function SessionLiveNotifier({ enabled }: Props) {
     if (!socket) return;
     console.log("Toast loaded");
     function onSessionStarted(payload: SessionStartedPayload) {
-      toast(payload.title ?? "Session is live", {
-        description: "A session you subscribed to has just started.",
+      toast(payload.title ?? "Sessão em curso", {
+        description: "Uma sesão à qual subscreveste acabou de começar.",
         action: {
-          label: "Join",
+          label: "Entrar",
           onClick: () => {
             window.open(payload.joinLink, "_blank", "noopener,noreferrer");
           },
