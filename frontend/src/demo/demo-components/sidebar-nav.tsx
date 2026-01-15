@@ -62,14 +62,19 @@ export function SidebarNav({
     activeView ?? (currentUser ? "list" : "login");
 
   const authedItems: NavItem[] = [
-    { kind: "view", title: "My Documents", view: "list", icon: FileText },
-    { kind: "view", title: "Public Documents", view: "public", icon: Globe },
-    { kind: "view", title: "Sessions", view: "sessions", icon: Layers },
+    { kind: "view", title: "Os meus documentos", view: "list", icon: FileText },
+    { kind: "view", title: "Documentos públicos", view: "public", icon: Globe },
+    {
+      kind: "view",
+      title: "Sessões de mentoria",
+      view: "sessions",
+      icon: Layers,
+    },
   ];
 
   const guestItems: NavItem[] = [
-    { kind: "view", title: "Login", view: "login", icon: LogIn },
-    { kind: "view", title: "Register", view: "register", icon: UserPlus },
+    { kind: "view", title: "Iniciar sessão", view: "login", icon: LogIn },
+    { kind: "view", title: "Criar conta", view: "register", icon: UserPlus },
   ];
 
   const items = currentUser ? authedItems : guestItems;
@@ -77,7 +82,7 @@ export function SidebarNav({
   return (
     <SidebarGroup>
       <SidebarGroupLabel>
-        {currentUser ? "Workspace" : "Account"}
+        {currentUser ? "Área de trabalho" : "Account"}
       </SidebarGroupLabel>
 
       <SidebarMenu>

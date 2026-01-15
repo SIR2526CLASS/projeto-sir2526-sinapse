@@ -25,7 +25,7 @@ export function AppSidebarFooter({ currentUser, onLogout }: Props) {
             className="text-destructive hover:text-destructive"
           >
             <LogOut className="h-4 w-4" />
-            <span>Logout</span>
+            <span>Terminar sessão</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
