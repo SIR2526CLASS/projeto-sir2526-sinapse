@@ -51,13 +51,13 @@ export function RegisterForm({
         >
           <FieldGroup>
             <div className="flex flex-col items-center gap-1 text-center">
-              <h1 className="text-2xl font-bold">Create your account</h1>
+              <h1 className="text-2xl font-bold">Cria a tua conta</h1>
               <p className="text-muted-foreground text-sm text-balance">
-                Fill in the form below to create your account
+                Preenche o formulário abaixo para criares a tua conta
               </p>
             </div>
             <Field>
-              <FieldLabel htmlFor="name">Full Name</FieldLabel>
+              <FieldLabel htmlFor="name">Nome completo</FieldLabel>
               <Input
                 id="name"
                 ref={nameRef}
@@ -76,36 +76,38 @@ export function RegisterForm({
                 required
               />
               <FieldDescription>
-                We&apos;ll use this to contact you. We will not share your email
-                with anyone else.
+                Iremos usar este email para entrar em contacto contigo. Não
+                partilhes o email com ninguém.
               </FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="password">Password</FieldLabel>
               <Input id="password" ref={passwordRef} type="password" required />
               <FieldDescription>
-                Must be at least 8 characters long.
+                Tem que ter pelo menos 8 caratéres.
               </FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="confirm-password">
-                Confirm Password
+                Confirmar Password
               </FieldLabel>
               <Input id="confirm-password" type="password" required />
-              <FieldDescription>Please confirm your password.</FieldDescription>
+              <FieldDescription>
+                Por favor confirma a tua password.
+              </FieldDescription>
             </Field>
             <Field>
-              <Button type="submit">Create Account</Button>
+              <Button type="submit">Criar conta</Button>
             </Field>
             <Field>
               <FieldDescription className="px-6 text-center">
-                Already have an account?{" "}
+                Já tens conta?{" "}
                 <button
                   type="button"
                   onClick={onSignInClick}
                   className="underline underline-offset-4"
                 >
-                  Sign in
+                  Iniciar sessão
                 </button>
               </FieldDescription>
             </Field>

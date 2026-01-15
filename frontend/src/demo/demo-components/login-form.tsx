@@ -48,9 +48,9 @@ export function LoginForm({
         >
           <FieldGroup>
             <div className="flex flex-col items-center gap-1 text-center">
-              <h1 className="text-2xl font-bold">Login to your account</h1>
+              <h1 className="text-2xl font-bold">Inicia sessão na tua conta</h1>
               <p className="text-muted-foreground text-sm text-balance">
-                Enter your email below to login to your account
+                Introduz o teu email para iniciares sessão
               </p>
             </div>
             <Field>
@@ -59,7 +59,7 @@ export function LoginForm({
                 ref={emailRef}
                 id="email"
                 type="email"
-                placeholder="m@example.com"
+                placeholder="m@exemplo.pt"
                 required
               />
             </Field>
@@ -70,22 +70,22 @@ export function LoginForm({
               <Input ref={passwordRef} id="password" type="password" required />
             </Field>
             <Field>
-              <Button type="submit">Login</Button>
+              <Button type="submit">Iniciar sessão</Button>
             </Field>
             {success && (
               <div className="text-sm text-green-600 text-center">
-                Logged in successfully
+                Sessão iniciada com sucesso
               </div>
             )}
             <Field>
               <FieldDescription className="text-center">
-                Don&apos;t have an account?{" "}
+                Não tens conta?{" "}
                 <button
                   type="button"
                   onClick={onSignUpClick}
                   className="underline underline-offset-4"
                 >
-                  Sign up
+                  Criar conta
                 </button>
               </FieldDescription>
             </Field>
