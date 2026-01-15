@@ -247,7 +247,7 @@ function DemoPage() {
       <SessionLiveNotifier enabled={!!currentUser} />
       <SidebarProvider
         style={{
-          ["--sidebar-width" as any]: "12rem",
+          ["--sidebar-width" as any]: "13rem",
           ["--sidebar-width-icon" as any]: "2.75rem",
         }}
       >
