@@ -1,44 +1,43 @@
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
+
 import { Separator } from "@/components/ui/separator";
-import { DocList } from "./demo-components/doc-list";
-import EditorView from "./demo-components/editor-view";
 import {
   Breadcrumb,
   BreadcrumbList,
   BreadcrumbItem,
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
-import { LoginForm } from "./demo-components/login-form";
+
 import { useEffect, useState } from "react";
-import TipTapPage from "./demo-components/tiptap-page";
-import ExcalidrawPage from "./demo-components/excalidraw-page";
+import { Toaster, toast } from "sonner";
 
 import * as authApi from "@/lib/api/auth";
 import * as sessionApi from "@/lib/api/session";
+import { connectSocket } from "@/lib/socket";
 
+import { SidebarNav } from "./demo-components/sidebar-nav";
+import { AppSidebarFooter } from "./demo-components/sidebar-footer";
+
+import { LoginForm } from "./demo-components/login-form";
 import { RegisterForm } from "./demo-components/register-form";
-
-import { CreateSessionDialog } from "@/demo/demo-components/sessions/create-session-dialog";
-
+import { DocList } from "./demo-components/doc-list";
+import EditorView from "./demo-components/editor-view";
 import SessionsPage from "@/demo/demo-components/sessions/sessions-page";
 import PublicDocuments from "@/demo/demo-components/public-documents";
 
-import "./demopage.css";
-import { connectSocket } from "@/lib/socket";
-import { Toaster, toast } from "sonner";
 import SessionLiveNotifier from "./demo-components/sessions/session-live-notifier";
 import ExcalidrawWrapper from "@/components/editor/excalidraw";
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
+
+import "./demopage.css";
+import { CreateSessionDialog } from "./demo-components/sessions/create-session-dialog";
 
 type EditingDocument = {
   id: string;
@@ -51,39 +50,39 @@ type EditingDocument = {
   isOwner?: boolean;
 };
 
+type ActiveView =
+  | "tiptap"
+  | "excalidraw"
+  | "login"
+  | "register"
+  | "list"
+  | "editor"
+  | "public"
+  | "sessions"
+  | null;
+
 function DemoPage() {
-  const [activeView, setActiveView] = useState<
-    | "tiptap"
-    | "excalidraw"
-    | "login"
-    | "register"
-    | "list"
-    | "editor"
-    | "public"
-    | "sessions"
-    | null
-  >(null);
+  const [activeView, setActiveView] = useState<ActiveView>(null);
+
   const [editingDocument, setEditingDocument] =
     useState<EditingDocument | null>(null);
+
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | undefined>(undefined);
   const [loginSuccess, setLoginSuccess] = useState<string | undefined>(
     undefined
   );
 
+  const [registerLoading, setRegisterLoading] = useState(false);
+  const [registerError, setRegisterError] = useState<string | undefined>(
+    undefined
+  );
   const [registerSuccess, setRegisterSuccess] = useState<string | undefined>(
     undefined
   );
 
   const [saveSuccess, setSaveSuccess] = useState<string | undefined>(undefined);
 
-  // Register component
-  const [registerLoading, setRegisterLoading] = useState(false);
-  const [registerError, setRegisterError] = useState<string | undefined>(
-    undefined
-  );
-
-  // Session dialog
   const [sessionLoading, setSessionLoading] = useState(false);
   const [sessionError, setSessionError] = useState<string | undefined>(
     undefined
@@ -99,7 +98,7 @@ function DemoPage() {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    connectSocket(token); //reconnect
+    connectSocket(token);
 
     authApi
       .me()
@@ -114,7 +113,7 @@ function DemoPage() {
     if (activeView === "list") {
       try {
         window.dispatchEvent(new Event("view:entered:list"));
-      } catch (e) {}
+      } catch {}
     }
   }, [activeView]);
 
@@ -137,6 +136,7 @@ function DemoPage() {
 
       setLoginSuccess("Logged in successfully");
       setTimeout(() => setLoginSuccess(undefined), 3000);
+
       connectSocket(token);
 
       toast.success("Logged in", {
@@ -171,12 +171,16 @@ function DemoPage() {
 
       const user = await authApi.me();
       setCurrentUser(user);
+
       setRegisterSuccess("Registered successfully");
       setTimeout(() => setRegisterSuccess(undefined), 3000);
+
       connectSocket(token);
+
       toast.success("Account created", {
         description: user?.email ? `Signed in as ${user.email}` : undefined,
       });
+
       setActiveView("list");
     } catch (error: any) {
       setRegisterError(error.message ?? "Register failed");
@@ -216,7 +220,7 @@ function DemoPage() {
       setSessionError(undefined);
 
       const result = await sessionApi.create({ title, startsAt });
-      console.log(result);
+
       toast.success("Session created", {
         description: result?.title || "Your session has been scheduled.",
         id: `session-created-${result?.id ?? Date.now()}`,
@@ -241,58 +245,27 @@ function DemoPage() {
         toastOptions={{ duration: 2500 }}
       />
       <SessionLiveNotifier enabled={!!currentUser} />
-      <SidebarProvider>
+      <SidebarProvider
+        style={{
+          ["--sidebar-width" as any]: "12rem",
+          ["--sidebar-width-icon" as any]: "2.75rem",
+        }}
+      >
         <Sidebar>
           <SidebarHeader></SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroup>
-                {currentUser ? (
-                  <>
-                    <Button onClick={() => setActiveView("list")}>
-                      Documents
-                    </Button>
-                    <Button onClick={() => setActiveView("public")}>
-                      Public Documents
-                    </Button>
-                    <Button onClick={() => setActiveView("tiptap")}>
-                      TipTap
-                    </Button>
-                    <Button onClick={() => setActiveView("excalidraw")}>
-                      Excalidraw
-                    </Button>
-                    <Button onClick={() => setOpen(true)}>
-                      Create session
-                    </Button>
-
-                    <CreateSessionDialog
-                      open={open}
-                      onOpenChange={setOpen}
-                      onCreate={handleSessionCreate}
-                      loading={sessionLoading}
-                      error={sessionError}
-                    />
-                    <Button onClick={() => setActiveView("sessions")}>
-                      Sessions
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button onClick={() => setActiveView("login")}>
-                      Login
-                    </Button>
-                    <Button onClick={() => setActiveView("register")}>
-                      Register
-                    </Button>
-                  </>
-                )}
-              </SidebarGroup>
-            </SidebarGroup>
+            <SidebarNav
+              currentUser={currentUser}
+              activeView={activeView}
+              setActiveView={setActiveView}
+              onCreateSessionClick={() => setOpen(true)}
+            />
           </SidebarContent>
-          <SidebarFooter></SidebarFooter>
+
+          <AppSidebarFooter currentUser={currentUser} onLogout={handleLogout} />
         </Sidebar>
         <SidebarInset>
-          <header className="bg-background sticky top-0 flex h-14 shrink-0 items-center gap-2">
+          <header className="bg-background sticky top-0 flex h-14 shrink-0 items-center gap-2 min-w-300">
             <div className="flex flex-1 items-center gap-2 px-3">
               <SidebarTrigger />
               <Separator
@@ -303,17 +276,14 @@ function DemoPage() {
                 <BreadcrumbList>
                   <BreadcrumbItem>
                     <BreadcrumbPage className="line-clamp-1">
-                      Project Management & Task Tracking
+                      SINAPSE
                     </BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
-              <div className="ml-auto flex items-center gap-2">
-                {currentUser && (
-                  <Button variant="outline" size="sm" onClick={handleLogout}>
-                    Logout
-                  </Button>
-                )}
+
+              <div className="ml-auto max-w-[40%] truncate text-sm text-muted-foreground">
+                {currentUser?.email}
               </div>
             </div>
           </header>
@@ -324,11 +294,13 @@ function DemoPage() {
                   {registerSuccess}
                 </div>
               )}
+
               {saveSuccess && (
                 <div className="text-sm text-green-600 text-center mb-2">
                   {saveSuccess}
                 </div>
               )}
+
               {activeView === "editor" &&
                 (currentUser ? (
                   editingDocument ? (
@@ -356,6 +328,7 @@ function DemoPage() {
                     <p className="text-lg">Please log in to access this view</p>
                   </div>
                 ))}
+
               {activeView === "tiptap" &&
                 (currentUser ? (
                   <SimpleEditor />
@@ -364,6 +337,7 @@ function DemoPage() {
                     <p className="text-lg">Please log in to access this view</p>
                   </div>
                 ))}
+
               {activeView === "excalidraw" &&
                 (currentUser ? (
                   <ExcalidrawWrapper />
@@ -372,6 +346,7 @@ function DemoPage() {
                     <p className="text-lg">Please log in to access this view</p>
                   </div>
                 ))}
+
               {activeView === "list" &&
                 (currentUser ? (
                   <DocList onEdit={handleEditDoc} />
@@ -380,33 +355,37 @@ function DemoPage() {
                     <p className="text-lg">Please log in to access this view</p>
                   </div>
                 ))}
-              {activeView === "tiptap" && <TipTapPage />}
-              {activeView === "excalidraw" && <ExcalidrawPage />}
-              {activeView === "list" && <DocList onEdit={handleEditDoc} />}
+
               {activeView === "sessions" && (
                 <SessionsPage
                   meId={currentUser?.id ?? ""}
                   onEdit={handleEditDoc}
                 />
               )}
+
               {activeView === "public" && (
                 <PublicDocuments currentUser={currentUser} />
               )}
+
               {activeView === "login" && (
                 <LoginForm
                   onLogin={handleLogin}
+                  onSignUpClick={() => setActiveView("register")}
                   loading={loginLoading}
                   error={loginError}
                   success={loginSuccess}
                 />
               )}
+
               {activeView === "register" && (
                 <RegisterForm
                   onRegister={handleRegister}
+                  onSignInClick={() => setActiveView("login")}
                   loading={registerLoading}
                   error={registerError}
                 />
               )}
+
               {!activeView && (
                 <div className="text-muted-foreground text-center">
                   Select a tool from the sidebar
@@ -416,6 +395,14 @@ function DemoPage() {
           </div>
         </SidebarInset>
       </SidebarProvider>
+
+      <CreateSessionDialog
+        open={open}
+        onOpenChange={setOpen}
+        onCreate={handleSessionCreate}
+        loading={sessionLoading}
+        error={sessionError}
+      />
     </>
   );
 }
