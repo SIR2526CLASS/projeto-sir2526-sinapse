@@ -8,7 +8,18 @@ Projeto desenvolvido no âmbito da unidade curricular de Sistemas de Informaçã
 
 ## Funcionalidades (MVP)
 
-TODO
+- Criar conta (com hashing de password)
+- Autenticar
+- Criar documentos do tipo ``Whiteboard'' ou bloco de notas
+- Previsualizar, Editar e Apagar documento
+- Alterar visibilidade (público ou privado)
+- Criar uma cópia de um documento público para ``Meus documentos''
+- Criar sessão de mentoria
+- Subscrever a sessões de mentoria
+- Receber notificações de sessões subscritas que tenham iniciado
+- Entrar em sessões de mentoria em curso (subscritas)
+- Visualizar em tempo real o documento a ser trabalhado na sessão
+- Cópia automática do documento para ``Meus documentos'' no final da sessão
 
 ---
 
@@ -18,6 +29,9 @@ TODO
 - Backend: Node.js + Express
 - Base de dados: MongoDB Atlas
 - Realtime: Socket.IO
+- Password Hashing
+- Autenticação: JSON Web Token (JWT)
+- Partilha de recursos de origem crusada (CORS) para permitir a comunicação entre backend e frontend no Render
 
 ---
 
@@ -62,8 +76,8 @@ Criar os ficheiros `.env` a partir dos exemplos:
 
 ```env
 PORT=4000
-MONGODB_URI=
-JWT_SECRET=
+MONGODB_URI=<URI>
+JWT_SECRET=<SECRET>
 CLIENT_ORIGIN=http://localhost:5173
 ```
 
